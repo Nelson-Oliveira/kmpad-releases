@@ -1,6 +1,6 @@
 {
   "version": "1.4.1",
-  "notes": "v1.4.1: respostas da porta série enviadas logo (atualização automática rápida)",
+  "notes": "Delete src/modules/jitter_aim.c",
   "files": {
     "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",
