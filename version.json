@@ -1,6 +1,6 @@
 {
   "version": "1.3.0",
-  "notes": "Testes: não depender da posição dos módulos na lista",
+  "notes": "Add files via upload",
   "files": {
     "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",
