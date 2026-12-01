@@ -1,6 +1,6 @@
 {
-  "version": "1.2.3",
-  "notes": "v1.2.3: diagnóstico USB (comando DEV e botão na página)",
+  "version": "1.2.4",
+  "notes": "v1.2.4: mais margem no USB host (descritores grandes, mais dispositivos)",
   "files": {
     "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",
