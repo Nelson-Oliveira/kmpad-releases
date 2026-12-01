@@ -1,6 +1,6 @@
 {
   "version": "1.3.0",
-  "notes": "Delete src/modules/jitter_aim.c",
+  "notes": "Testes: não depender da posição dos módulos na lista",
   "files": {
     "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",
