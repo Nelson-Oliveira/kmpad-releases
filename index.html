@@ -399,6 +399,7 @@ function handleLine(line) {
     checkUpdate();
     return;
   }
+  if (line.startsWith("FW ")) { fwResponse(line); return; }
   if (line.startsWith("L ")) { log(line.slice(2)); return; }
   if (line === "LOG_BEGIN" || line === "LOG_END") { log("--- " + line + " ---"); return; }
   if (line === "OK") return;
@@ -748,6 +749,76 @@ $("fileImport").onchange = async e => {
 };
 
 // ---------------------------------------------------------------- atualizações
+// ---- atualização automática pela porta série ----
+const UF2_BASE = 0x10000000, UF2_MAX = 0x100000;
+function parseUf2(buf) {
+  const dv = new DataView(buf), blocks = [];
+  let max = 0;
+  for (let o = 0; o + 512 <= buf.byteLength; o += 512) {
+    if (dv.getUint32(o, true) !== 0x0A324655 || dv.getUint32(o + 4, true) !== 0x9E5D5157 ||
+        dv.getUint32(o + 508, true) !== 0x0AB16F30) continue;
+    if (dv.getUint32(o + 8, true) & 1) continue;                     // bloco "não é para a flash principal"
+    const addr = dv.getUint32(o + 12, true), size = dv.getUint32(o + 16, true);
+    if (addr < UF2_BASE || addr + size > UF2_BASE + UF2_MAX) continue;  // ignora blocos fora da imagem
+    blocks.push([addr - UF2_BASE, new Uint8Array(buf, o + 32, size)]);
+    max = Math.max(max, addr - UF2_BASE + size);
+  }
+  if (!blocks.length) throw new Error("ficheiro .uf2 inválido");
+  const img = new Uint8Array(Math.ceil(max / 256) * 256).fill(0xFF);
+  for (const [off, d] of blocks) img.set(d, off);
+  return img;
+}
+function crc32(d) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < d.length; i++) {
+    c ^= d[i];
+    for (let b = 0; b < 8; b++) c = (c >>> 1) ^ (0xEDB88320 & -(c & 1));
+  }
+  return (~c) >>> 0;
+}
+let fwWaiter = null;
+function fwResponse(line) {
+  if (!fwWaiter) return;
+  const w = fwWaiter;
+  if (line.startsWith("FW ERR")) { fwWaiter = null; clearTimeout(w.t); w.reject(new Error(line.slice(7))); }
+  else if (w.re.test(line)) { fwWaiter = null; clearTimeout(w.t); w.resolve(line); }
+}
+function fwCmd(line, re, ms = 8000) {
+  return new Promise((resolve, reject) => {
+    fwWaiter = { re, resolve, reject, t: setTimeout(() => { fwWaiter = null; reject(new Error("sem resposta")); }, ms) };
+    send(line);
+  });
+}
+async function autoUpdate(url) {
+  const box = $("updateBox");
+  const status = t => { $("updStatus").textContent = t; };
+  try {
+    $("updAuto").disabled = true;
+    status("A descarregar…");
+    const r = await fetch(url, { cache: "no-store" });
+    if (!r.ok) throw new Error("download falhou (" + r.status + ")");
+    const img = parseUf2(await r.arrayBuffer());
+    send("MON 0");
+    status("A preparar a placa…");
+    await fwCmd(`FWBEGIN ${img.length} ${crc32(img)}`, /^FW OK BEGIN/, 20000);
+    for (let off = 0; off < img.length; off += 256) {
+      const chunk = img.subarray(off, off + 256);
+      let bin = "";
+      for (let i = 0; i < chunk.length; i++) bin += String.fromCharCode(chunk[i]);
+      await fwCmd(`FWDATA ${off} ${btoa(bin)}`, new RegExp(`^FW OK ${off}$`));
+      if ((off / 256) % 8 === 0) status(`A enviar… ${Math.round(100 * off / img.length)}%`);
+    }
+    status("A instalar… a placa reinicia sozinha (não a desligues).");
+    expectReconnect = true;
+    await fwCmd("FWEND", /^FW OK INSTALL/, 10000);
+    log("Firmware enviado. O KMPad está a reiniciar com a versão nova.");
+  } catch (e) {
+    status("Falhou: " + e.message + ". Podes tentar de novo ou usar o modo manual.");
+    $("updAuto").disabled = false;
+    send("FWABORT"); send("MON 1");
+  }
+}
+
 function newer(a, b) {
   const pa = a.split(".").map(Number), pb = b.split(".").map(Number);
   for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0); }
@@ -762,10 +833,14 @@ async function checkUpdate() {
     const file = j.files && j.files[dev.board];
     if (!file || !dev.version || !newer(j.version, dev.version)) { box.style.display = "none"; return; }
     box.style.display = "";
+    const canAuto = newer(dev.version, "1.3.2");    // a atualização automática existe a partir da 1.3.3
     box.innerHTML = `Há uma versão nova do firmware: <b>v${j.version}</b> (tens a v${dev.version}). ${j.notes ? "<br>" + j.notes : ""}
-      <div class="row" style="margin-top:10px"><a class="primary" id="updLink" href="${RELEASES + file}" download><button class="primary">1. Descarregar</button></a>
+      ${canAuto ? `<div class="row" style="margin-top:10px"><button class="primary" id="updAuto">Atualizar</button> <span id="updStatus" style="align-self:center"></span></div>` : ""}
+      <details style="margin-top:8px" ${canAuto ? "" : "open"}><summary>Atualizar manualmente</summary>
+      <div class="row" style="margin-top:10px"><a id="updLink" href="${RELEASES + file}" download><button>1. Descarregar</button></a>
       <button id="updBoot">2. Pôr o KMPad em modo de atualização</button></div>
-      <small>Depois arrasta o ficheiro descarregado para a unidade <b>RPI-RP2</b> que aparece. O KMPad reinicia sozinho com a versão nova.</small>`;
+      <small>Depois arrasta o ficheiro descarregado para a unidade <b>RPI-RP2</b> que aparece. O KMPad reinicia sozinho com a versão nova.</small></details>`;
+    if (canAuto) $("updAuto").onclick = () => autoUpdate(RELEASES + file);
     $("updBoot").onclick = () => { expectReconnect = false; send("BOOTSEL"); log("Arrasta o .uf2 para a unidade RPI-RP2."); };
   } catch (e) { /* sem internet: ignora */ }
 }
