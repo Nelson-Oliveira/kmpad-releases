@@ -1,6 +1,6 @@
 {
-  "version": "1.4.2",
-  "notes": "Página: toque = segurar fica com a primeira tecla (o clique no OK já não a substitui)",
+  "version": "1.4.3",
+  "notes": "Update config.h",
   "files": {
     "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",
