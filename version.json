@@ -1,6 +1,6 @@
 {
   "version": "1.4.1",
-  "notes": "Delete src/modules/recoil_control.c",
+  "notes": "Delete src/modules/aim_boost.c",
   "files": {
     "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",
