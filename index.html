@@ -165,6 +165,7 @@
         <input type="file" id="fileImport" accept=".json" style="display:none">
         <button id="btnBoot" class="danger">Modo de atualização de firmware</button>
         <button id="btnDev">Diagnóstico USB</button>
+        <button id="btnReboot">Reiniciar KMPad</button>
       </div>
     </div>
   </div>
@@ -683,16 +684,13 @@ $("btnConnect").onclick = async () => {
     await connect(p);
   } catch (e) { if (e.name !== "NotFoundError") log("Não foi possível ligar: " + e.message); }
 };
-$("btnSave").onclick = () => {
-  expectReconnect = dev.mode !== "classic" && dev.mode !== "config";
-  log(expectReconnect ? "A gravar… o KMPad reinicia e a página volta a ligar." : "Gravado. O KMPad reinicia em modo jogo — podes fechar esta página.");
-  send("SAVE");
-};
+$("btnSave").onclick = () => { log("A gravar…"); send("SAVE"); };
 $("btnGame").onclick = () => {
   if (!confirm("Voltar ao modo jogo? As alterações que não gravaste perdem-se.")) return;
   expectReconnect = false; send("GAME"); log("A reiniciar em modo jogo.");
 };
 $("btnCopyLog").onclick = () => { navigator.clipboard.writeText($("log").textContent); log("(copiado)"); };
+$("btnReboot").onclick = () => { expectReconnect = true; log("A reiniciar…"); send("REBOOT"); };
 $("btnDev").onclick = () => { log("--- Diagnóstico ---"); send("INFO"); send("DEV"); send("LOG"); };
 $("btnBoot").onclick = () => {
   if (!confirm("Reiniciar no modo de atualização (aparece a unidade RPI-RP2 / RP2350 para copiares o .uf2)?")) return;
@@ -705,7 +703,7 @@ $("bootOffice").onchange = e => { cfg.boot_office = e.target.checked ? 1 : 0; se
 $("usbLayout").onchange = e => { cfg.usb_layout = Number(e.target.value); send(`SET usb_layout=${cfg.usb_layout}`); };
 $("btnLayout").onclick = () => {
   if (!confirm("Gravar e reiniciar o KMPad para aplicar a ligação USB?")) return;
-  expectReconnect = true; send("SAVE");
+  expectReconnect = true; send("SAVE"); send("REBOOT");
 };
 $("hotkeys").onchange = e => { cfg.hotkeys = e.target.checked ? 1 : 0; send(`SET hotkeys=${cfg.hotkeys}`); };
 $("btnActive").onclick = () => { cfg.active = cur; send(`SET active=${cur}`); render(); };
