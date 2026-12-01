@@ -675,7 +675,11 @@ $("btnConnect").onclick = async () => {
     await connect(p);
   } catch (e) { if (e.name !== "NotFoundError") log("Não foi possível ligar: " + e.message); }
 };
-$("btnSave").onclick = () => { expectReconnect = true; log("A gravar… o KMPad reinicia em modo configuração."); send("SAVE"); };
+$("btnSave").onclick = () => {
+  expectReconnect = dev.mode !== "classic" && dev.mode !== "config";
+  log(expectReconnect ? "A gravar… o KMPad reinicia e a página volta a ligar." : "Gravado. O KMPad reinicia em modo jogo — podes fechar esta página.");
+  send("SAVE");
+};
 $("btnGame").onclick = () => {
   if (!confirm("Voltar ao modo jogo? As alterações que não gravaste perdem-se.")) return;
   expectReconnect = false; send("GAME"); log("A reiniciar em modo jogo.");

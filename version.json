@@ -1,6 +1,6 @@
 {
-  "version": "1.2.1",
-  "notes": "Anti-deadzone até 90%",
+  "version": "1.2.2",
+  "notes": "v1.2.2: gravar volta ao modo jogo; ler teclado/rato só depois de o hub enumerar tudo",
   "files": {
     "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",
