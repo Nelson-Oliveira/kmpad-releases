@@ -1,6 +1,6 @@
 {
   "version": "1.4.0",
-  "notes": "v1.4.0: toque = segurar por botão e combinações de botões (configuração antiga é convertida)",
+  "notes": "Add files via upload",
   "files": {
     "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",
