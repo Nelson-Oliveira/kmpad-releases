@@ -1,6 +1,6 @@
 {
-  "version": "1.2.2",
-  "notes": "v1.2.2: gravar volta ao modo jogo; ler teclado/rato só depois de o hub enumerar tudo",
+  "version": "1.2.3",
+  "notes": "v1.2.3: diagnóstico USB (comando DEV e botão na página)",
   "files": {
     "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",

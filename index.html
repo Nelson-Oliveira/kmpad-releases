@@ -63,7 +63,7 @@
   .btns span { font-size: 11px; padding: 3px 7px; border-radius: 5px; background: var(--panel2); color: var(--muted); border: 1px solid var(--line); }
   .btns span.on { background: var(--accent); color: #062118; border-color: var(--accent); }
   .row { display: flex; gap: 8px; flex-wrap: wrap; }
-  .log { font: 12px ui-monospace, Consolas, monospace; color: var(--muted); max-height: 110px; overflow: auto; white-space: pre-wrap; background: var(--panel2); padding: 8px; border-radius: 8px; }
+  .log { font: 12px ui-monospace, Consolas, monospace; color: var(--muted); max-height: 220px; overflow: auto; white-space: pre-wrap; background: var(--panel2); padding: 8px; border-radius: 8px; }
   .modal { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; z-index: 20; }
   .modal.show { display: flex; }
   .modal .box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; width: 420px; max-width: 92vw; }
@@ -162,6 +162,7 @@
         <button id="btnImport">Importar JSON</button>
         <input type="file" id="fileImport" accept=".json" style="display:none">
         <button id="btnBoot" class="danger">Modo de atualização de firmware</button>
+        <button id="btnDev">Diagnóstico USB</button>
       </div>
     </div>
   </div>
@@ -179,7 +180,7 @@
         <div>RT <div class="bar"><i id="rt"></i></div></div>
       </div>
       <div class="btns" id="liveBtns"></div>
-      <h2 style="margin-top:16px">Mensagens</h2>
+      <h2 style="margin-top:16px">Mensagens <button id="btnCopyLog" style="float:right;padding:3px 10px;font-size:12px">Copiar</button></h2>
       <div class="log" id="log"></div>
     </div>
   </div>
@@ -385,6 +386,7 @@ function handleLine(line) {
   if (line === "END") { loaded = true; render(); log("Configuração lida."); return; }
   if (line.startsWith("INFO")) {
     const g = re => (re.exec(line) || [])[1];
+    log(line);
     dev.version = g(/KMPad (\S+)/) || ""; dev.mode = g(/mode=(\w+)/) || ""; dev.board = g(/board=(\S+)/) || "";
     const MODE_TXT = { combo: "ao vivo", classic: "configuração", office: "escritório", config: "configuração" };
     $("status").textContent = `Ligado · v${dev.version} · ${MODE_TXT[dev.mode] || dev.mode} · teclados: ${g(/kbd=(\d+)/) ?? "?"} · ratos: ${g(/mouse=(\d+)/) ?? "?"}`;
@@ -684,6 +686,8 @@ $("btnGame").onclick = () => {
   if (!confirm("Voltar ao modo jogo? As alterações que não gravaste perdem-se.")) return;
   expectReconnect = false; send("GAME"); log("A reiniciar em modo jogo.");
 };
+$("btnCopyLog").onclick = () => { navigator.clipboard.writeText($("log").textContent); log("(copiado)"); };
+$("btnDev").onclick = () => { log("--- Diagnóstico ---"); send("INFO"); send("DEV"); };
 $("btnBoot").onclick = () => {
   if (!confirm("Reiniciar no modo de atualização (aparece a unidade RPI-RP2 / RP2350 para copiares o .uf2)?")) return;
   send("BOOTSEL");
