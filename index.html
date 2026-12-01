@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KMPad — Configuração</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --panel2: #1e222b; --line: #2a2f3a;
+    --text: #e6e8ec; --muted: #8b93a3; --accent: #4fd1a5; --accent2: #6aa8ff; --warn: #ffb454; --bad: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; align-items: center; gap: 16px; padding: 14px 22px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 18px; margin: 0; letter-spacing: .3px; }
+  header h1 span { color: var(--accent); }
+  .status { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--bad); }
+  .dot.on { background: var(--accent); }
+  .spacer { flex: 1; }
+  button { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 14px; font: inherit; cursor: pointer; }
+  button:hover { border-color: var(--accent2); }
+  button.primary { background: var(--accent); color: #062118; border-color: var(--accent); font-weight: 600; }
+  button.danger { color: var(--bad); }
+  button:disabled { opacity: .45; cursor: default; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; padding: 18px 22px 40px; max-width: 1400px; margin: 0 auto; }
+  @media (max-width: 1050px) { main { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin-bottom: 18px; }
+  .card h2 { font-size: 15px; margin: 0 0 4px; }
+  .card p.hint { color: var(--muted); margin: 0 0 14px; font-size: 13px; }
+  .tabs { display: flex; gap: 6px; margin-bottom: 18px; flex-wrap: wrap; align-items: center; }
+  .tab { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; }
+  .tab.sel { border-color: var(--accent); color: var(--accent); }
+  .tab .act { font-size: 11px; color: var(--accent); margin-left: 6px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px 22px; }
+  .ctl label { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .ctl label b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ctl small { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  select { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: inherit; width: 100%; }
+  .check { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .check input { accent-color: var(--accent); width: 16px; height: 16px; }
+  canvas { width: 100%; background: var(--panel2); border-radius: 8px; display: block; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 5px 4px; border-bottom: 1px solid var(--line); }
+  td:first-child { color: var(--muted); width: 38%; }
+  .slot { width: 100%; text-align: left; padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; }
+  .slot.empty { color: var(--muted); }
+  .slot .x { color: var(--muted); padding: 0 4px; }
+  .slot .x:hover { color: var(--bad); }
+  .maps { columns: 2 360px; column-gap: 22px; }
+  .maps table { break-inside: avoid; margin-bottom: 10px; }
+  .maps h3 { font-size: 12px; color: var(--accent2); text-transform: uppercase; letter-spacing: .6px; margin: 10px 0 4px; }
+  .live { position: sticky; top: 76px; }
+  .sticks { display: flex; justify-content: space-around; gap: 10px; margin: 8px 0 14px; }
+  .stick { text-align: center; color: var(--muted); font-size: 12px; }
+  .stick svg { width: 140px; height: 140px; }
+  .trig { display: flex; gap: 12px; margin-bottom: 12px; }
+  .trig div { flex: 1; font-size: 12px; color: var(--muted); }
+  .bar { height: 8px; background: var(--panel2); border-radius: 4px; overflow: hidden; margin-top: 4px; }
+  .bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+  .btns { display: flex; flex-wrap: wrap; gap: 5px; }
+  .btns span { font-size: 11px; padding: 3px 7px; border-radius: 5px; background: var(--panel2); color: var(--muted); border: 1px solid var(--line); }
+  .btns span.on { background: var(--accent); color: #062118; border-color: var(--accent); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .log { font: 12px ui-monospace, Consolas, monospace; color: var(--muted); max-height: 110px; overflow: auto; white-space: pre-wrap; background: var(--panel2); padding: 8px; border-radius: 8px; }
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; z-index: 20; }
+  .modal.show { display: flex; }
+  .modal .box { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; width: 420px; max-width: 92vw; }
+  .modal h3 { margin: 0 0 6px; }
+  .pulse { margin: 16px 0; padding: 18px; text-align: center; border: 2px dashed var(--accent); border-radius: 10px; color: var(--accent); animation: p 1.2s infinite; }
+  @keyframes p { 50% { opacity: .5; } }
+  .banner { background: #2a2210; border: 1px solid #5a4414; color: var(--warn); padding: 12px 16px; border-radius: 10px; margin-bottom: 18px; }
+  .mod { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; background: var(--panel2); }
+  .mod .modparams { margin-top: 12px; opacity: .45; pointer-events: none; }
+  .mod.on .modparams { opacity: 1; pointer-events: auto; }
+  .mod.on { border-color: var(--accent); }
+  .modhead { display: flex; gap: 12px; align-items: center; }
+  .switch { position: relative; width: 42px; height: 24px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch span { position: absolute; inset: 0; background: #3a404d; border-radius: 12px; cursor: pointer; transition: .15s; }
+  .switch span:before { content: ""; position: absolute; width: 18px; height: 18px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .15s; }
+  .switch input:checked + span { background: var(--accent); }
+  .switch input:checked + span:before { transform: translateX(18px); }
+  .off main { opacity: .5; pointer-events: none; }
+</style>
+</head>
+<body class="off">
+<header>
+  <h1>KM<span>Pad</span></h1>
+  <div class="status"><div class="dot" id="dot"></div><span id="status">Desligado</span></div>
+  <div class="spacer"></div>
+  <button id="btnConnect" class="primary">Ligar ao KMPad</button>
+  <button id="btnSave" disabled>Gravar</button>
+  <button id="btnGame" disabled>Voltar ao modo jogo</button>
+</header>
+
+<div style="max-width:1400px;margin:18px auto 0;padding:0 22px">
+  <div class="banner" id="noSerial" style="display:none">Este navegador não suporta Web Serial. Abre esta página no Chrome ou no Edge, num computador.</div>
+  <div class="banner" id="howto">Liga o KMPad ao PC e clica em <b>Ligar ao KMPad</b> (escolhe "KMPad"). Se usares a ligação USB clássica, primeiro põe-no em modo configuração com <b>Ctrl direito + F12</b> (o LED pisca a branco).</div>
+</div>
+
+<main>
+  <div>
+    <div class="banner" id="updateBox" style="display:none"></div>
+    <div class="banner" id="liveNote" style="display:none;background:#0f2a22;border-color:#1f5c48;color:var(--accent)">Modo ao vivo: as alterações aplicam-se logo, mesmo a jogar. Clica em <b>Gravar</b> para as guardar de vez.</div>
+    <div class="card">
+      <h2>Geral</h2>
+      <p class="hint">Definições do KMPad (iguais em todos os perfis).</p>
+      <div class="grid">
+        <div class="ctl"><label>Tecla do modo escritório</label><button class="slot" id="officeKey">—</button>
+          <small>Alterna entre comando e teclado/rato normais (como o "office mode" do AX200)</small></div>
+        <div class="ctl"><label>Ligação USB</label>
+          <select id="usbLayout"><option value="0">Completa — ao vivo + escritório instantâneo (recomendado)</option><option value="1">Clássica — só comando X360 (compatibilidade)</option></select>
+          <small>Muda depois de reiniciar. Usa a clássica se o Windows não reconhecer o comando.</small></div>
+        <div class="ctl"><label>&nbsp;</label><button id="btnLayout">Aplicar e reiniciar</button></div>
+      </div>
+    </div>
+    <div class="tabs" id="tabs"></div>
+
+    <div class="card">
+      <h2>Rato → stick</h2>
+      <p class="hint">Como o movimento do rato vira inclinação do stick. Afina com o gráfico e com a pré-visualização ao vivo.</p>
+      <div class="grid" id="mouseCtl"></div>
+      <div style="margin-top:16px">
+        <canvas id="curve" width="900" height="260"></canvas>
+        <small style="color:var(--muted)">Eixo horizontal: velocidade do rato (contagens por ms). Vertical: inclinação do stick. A linha tracejada é o início da saída (anti-deadzone).</small>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Teclas → stick e gatilhos</h2>
+      <p class="hint">Movimento com teclas (WASD) e valor dos gatilhos.</p>
+      <div class="grid" id="keyCtl"></div>
+    </div>
+
+    <div class="card">
+      <h2>Mapeamento</h2>
+      <p class="hint">Cada saída aceita duas teclas/botões. Clica num campo e carrega na tecla ou botão do rato <b>ligado ao KMPad</b>.</p>
+      <div class="maps" id="maps"></div>
+    </div>
+
+    <div class="card">
+      <h2>Módulos</h2>
+      <p class="hint">Funções extra incluídas no firmware. Liga as que quiseres neste perfil.</p>
+      <div id="mods"></div>
+    </div>
+
+    <div class="card">
+      <h2>Perfis e ficheiros</h2>
+      <p class="hint">No jogo: <b>Ctrl direito + F1…F4</b> muda de perfil (se os atalhos estiverem ligados).</p>
+      <div class="row" style="align-items:center">
+        <label class="check"><input type="checkbox" id="hotkeys"> Atalhos de teclado ativos</label>
+        <span class="spacer"></span>
+        <button id="btnActive">Usar este perfil como ativo</button>
+        <select id="copyTo" style="width:auto"></select>
+        <button id="btnCopy">Copiar</button>
+        <button id="btnReset" class="danger">Repor perfil</button>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <button id="btnExport">Exportar JSON</button>
+        <button id="btnImport">Importar JSON</button>
+        <input type="file" id="fileImport" accept=".json" style="display:none">
+        <button id="btnBoot" class="danger">Modo de atualização de firmware</button>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card live">
+      <h2>Ao vivo</h2>
+      <p class="hint">O que o PC receberia. Mexe o rato e carrega nas teclas.</p>
+      <div class="sticks">
+        <div class="stick"><svg viewBox="-110 -110 220 220" id="ls"></svg><div>Stick esquerdo</div></div>
+        <div class="stick"><svg viewBox="-110 -110 220 220" id="rs"></svg><div>Stick direito</div></div>
+      </div>
+      <div class="trig">
+        <div>LT <div class="bar"><i id="lt"></i></div></div>
+        <div>RT <div class="bar"><i id="rt"></i></div></div>
+      </div>
+      <div class="btns" id="liveBtns"></div>
+      <h2 style="margin-top:16px">Mensagens</h2>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+</main>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <h3 id="mTitle">Atribuir</h3>
+    <div style="color:var(--muted);font-size:13px">Carrega numa tecla, botão do rato ou roda, no teclado/rato <b>ligado ao KMPad</b>.</div>
+    <div class="pulse">À espera…</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:6px">Ou escolhe da lista:</div>
+    <select id="mSelect"></select>
+    <div class="row" style="margin-top:16px;justify-content:flex-end">
+      <button id="mClear" class="danger">Limpar</button>
+      <button id="mCancel">Cancelar</button>
+      <button id="mOk" class="primary">OK</button>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------- dados
+const NPROF = 4;
+const KMPAD_VIDS = [0x2E8A, 0x1209];
+const RELEASES = (location.hostname.endsWith("github.io") ? "./" : "https://nelson-oliveira.github.io/kmpad-releases/");
+const dev = { version: "", mode: "", board: "" };
+const OUTPUTS = [
+  ["A","A"],["B","B"],["X","X"],["Y","Y"],["LB","LB"],["RB","RB"],["LT","LT (mirar)"],["RT","RT (disparar)"],
+  ["BACK","Back / View"],["START","Start / Menu"],["GUIDE","Guide (Xbox)"],["LS","L3 (clique esq.)"],["RS","R3 (clique dir.)"],
+  ["DUP","D-pad ↑"],["DDOWN","D-pad ↓"],["DLEFT","D-pad ←"],["DRIGHT","D-pad →"],
+  ["LS_UP","Stick esq. ↑"],["LS_DOWN","Stick esq. ↓"],["LS_LEFT","Stick esq. ←"],["LS_RIGHT","Stick esq. →"],
+  ["RS_UP","Stick dir. ↑"],["RS_DOWN","Stick dir. ↓"],["RS_LEFT","Stick dir. ←"],["RS_RIGHT","Stick dir. →"],
+  ["WALK","Andar devagar (mod.)"],
+];
+const GROUPS = [
+  ["Botões", ["A","B","X","Y","LB","RB","LT","RT"]],
+  ["Sistema e cliques", ["BACK","START","GUIDE","LS","RS"]],
+  ["D-pad", ["DUP","DDOWN","DLEFT","DRIGHT"]],
+  ["Stick esquerdo", ["LS_UP","LS_DOWN","LS_LEFT","LS_RIGHT","WALK"]],
+  ["Stick direito (teclas)", ["RS_UP","RS_DOWN","RS_LEFT","RS_RIGHT"]],
+];
+const OUT_LABEL = Object.fromEntries(OUTPUTS);
+
+// [chave, rótulo, mín, máx, passo, formato, ajuda]
+const MOUSE_FIELDS = [
+  ["sens_x", "Sensibilidade X", 1, 2000, 1, v => (v/100).toFixed(2), "1.00 = stick no máximo a ~8 contagens/ms"],
+  ["sens_y", "Sensibilidade Y", 1, 2000, 1, v => (v/100).toFixed(2), ""],
+  ["ads_sens", "Sensibilidade a mirar (ADS)", 10, 300, 1, v => v + "%", "Aplica-se enquanto LT está carregado"],
+  ["curve", "Curva de resposta", 30, 400, 1, v => (v/100).toFixed(2), "1.00 linear · >1 mais precisão no centro · <1 mais agressiva"],
+  ["anti_deadzone", "Anti-deadzone", 0, 60, 1, v => v + "%", "Ajusta à deadzone do jogo para não haver 'zona morta'"],
+  ["max_out", "Saída máxima", 30, 100, 1, v => v + "%", ""],
+  ["smoothing", "Suavização", 0, 95, 1, v => v + "%", "Mais = mais suave, mas com mais atraso"],
+  ["window_ms", "Janela de velocidade", 1, 32, 1, v => v + " ms", "Média do movimento; sobe se o stick 'tremer'"],
+  ["mouse_deadzone", "Deadzone do rato", 0, 100, 1, v => (v/100).toFixed(2), "Ignora movimentos mínimos (contagens/ms)"],
+];
+const MOUSE_SELECTS = [
+  ["shape", "Forma da deadzone", [[0,"Circular"],[1,"Quadrada (por eixo)"]]],
+  ["mouse_stick", "Rato controla", [[0,"Stick direito"],[1,"Stick esquerdo"]]],
+];
+const KEY_FIELDS = [
+  ["key_stick_pct", "Inclinação com teclas", 10, 100, 1, v => v + "%", ""],
+  ["walk_pct", "Inclinação a andar devagar", 10, 100, 1, v => v + "%", "Com o modificador 'Andar devagar'"],
+  ["trigger_val", "Força dos gatilhos", 1, 255, 1, v => Math.round(v/2.55) + "%", ""],
+];
+const KEY_SELECTS = [
+  ["socd", "Teclas opostas (A+D)", [[0,"A última ganha"],[1,"Neutro (pára)"]]],
+  ["diag_norm", "Diagonais", [[1,"Normalizadas (círculo)"],[0,"Máximas (quadrado)"]]],
+];
+
+// Nomes das teclas HID
+const KEYNAMES = {};
+for (let i = 0; i < 26; i++) KEYNAMES[0x04 + i] = String.fromCharCode(65 + i);
+for (let i = 0; i < 9; i++) KEYNAMES[0x1E + i] = String(i + 1);
+KEYNAMES[0x27] = "0";
+Object.assign(KEYNAMES, {
+  0x28:"Enter",0x29:"Esc",0x2A:"Backspace",0x2B:"Tab",0x2C:"Espaço",0x2D:"' ?",0x2E:"« »",0x2F:"+ *",0x30:"´ `",
+  0x31:"\\",0x32:"~ ^",0x33:"Ç",0x34:"º ª",0x35:"\\ |",0x36:",",0x37:".",0x38:"-",0x39:"Caps Lock",
+  0x46:"Print Screen",0x47:"Scroll Lock",0x48:"Pause",0x49:"Insert",0x4A:"Home",0x4B:"Page Up",0x4C:"Delete",
+  0x4D:"End",0x4E:"Page Down",0x4F:"→",0x50:"←",0x51:"↓",0x52:"↑",0x53:"Num Lock",0x54:"Num /",0x55:"Num *",
+  0x56:"Num -",0x57:"Num +",0x58:"Num Enter",0x62:"Num 0",0x63:"Num .",0x64:"< >",0x65:"Menu",
+  0xE0:"Ctrl esq.",0xE1:"Shift esq.",0xE2:"Alt",0xE3:"Win esq.",0xE4:"Ctrl dir.",0xE5:"Shift dir.",0xE6:"AltGr",0xE7:"Win dir.",
+  0x101:"Rato esquerdo",0x102:"Rato direito",0x103:"Rato meio",0x104:"Rato 4 (lateral)",0x105:"Rato 5 (lateral)",
+  0x106:"Rato 6",0x107:"Rato 7",0x108:"Rato 8",0x110:"Roda ↑",0x111:"Roda ↓",
+});
+for (let i = 0; i < 12; i++) KEYNAMES[0x3A + i] = "F" + (i + 1);
+for (let i = 0; i < 12; i++) KEYNAMES[0x68 + i] = "F" + (i + 13);
+for (let i = 0; i < 9; i++) KEYNAMES[0x59 + i] = "Num " + (i + 1);
+const keyName = c => c ? (KEYNAMES[c] || ("0x" + c.toString(16).toUpperCase())) : "—";
+
+// ---------------------------------------------------------------- estado
+const cfg = { active: 0, hotkeys: 1, profiles: [] };
+for (let i = 0; i < NPROF; i++) cfg.profiles.push({ map: {} });
+let cur = 0;               // perfil em edição
+let port = null, writer = null, reader = null, writeChain = Promise.resolve();
+let loaded = false, expectReconnect = false;
+let bindTarget = null, bindValue = 0;
+
+const $ = id => document.getElementById(id);
+function log(s) { const l = $("log"); l.textContent += s + "\n"; l.scrollTop = l.scrollHeight; }
+
+// ---------------------------------------------------------------- série
+function send(line) {
+  if (!writer) return;
+  const data = new TextEncoder().encode(line + "\n");
+  writeChain = writeChain.then(() => writer.write(data)).catch(e => log("Erro a escrever: " + e.message));
+}
+
+async function connect(p) {
+  port = p;
+  await port.open({ baudRate: 115200 });
+  try { await port.setSignals({ dataTerminalReady: true, requestToSend: true }); } catch (e) {}
+  writer = port.writable.getWriter();
+  setConnected(true);
+  readLoop();
+  loaded = false;
+  MODULES.length = 0;
+  send("INFO");
+  send("MODS");
+  send("GET");
+  send("MON 1");
+}
+
+async function readLoop() {
+  const dec = new TextDecoder();
+  let buf = "";
+  try {
+    reader = port.readable.getReader();
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, i).trim();
+        buf = buf.slice(i + 1);
+        if (line) handleLine(line);
+      }
+    }
+  } catch (e) { /* desligado */ }
+  disconnected();
+}
+
+async function disconnected() {
+  try { reader && reader.releaseLock(); } catch (e) {}
+  try { writer && writer.releaseLock(); } catch (e) {}
+  try { await port.close(); } catch (e) {}
+  writer = reader = null;
+  setConnected(false);
+  if (expectReconnect) tryReconnect();
+}
+
+async function tryReconnect() {
+  $("status").textContent = "A reiniciar… a voltar a ligar";
+  for (let n = 0; n < 20; n++) {
+    await new Promise(r => setTimeout(r, 700));
+    const ports = await navigator.serial.getPorts();
+    for (const p of ports) {
+      const info = p.getInfo();
+      if (!KMPAD_VIDS.includes(info.usbVendorId)) continue;
+      try { expectReconnect = false; await connect(p); log("Religado."); return; } catch (e) { expectReconnect = true; }
+    }
+  }
+  expectReconnect = false;
+  log("Não consegui voltar a ligar sozinho. Clica em 'Ligar ao KMPad'.");
+}
+
+function setConnected(on) {
+  $("dot").classList.toggle("on", on);
+  $("status").textContent = on ? "Ligado" : "Desligado";
+  document.body.classList.toggle("off", !on);
+  $("btnSave").disabled = !on;
+  $("btnGame").disabled = !on;
+  $("btnConnect").disabled = on;
+  $("howto").style.display = on ? "none" : "";
+}
+
+function handleLine(line) {
+  if (line.startsWith("M ")) return live(line.split(" ").slice(1).map(Number));
+  if (line.startsWith("K ")) return gotKey(Number(line.slice(2)));
+  if (line.startsWith("G ")) {
+    const [k, v] = line.slice(2).split("=");
+    if (k === "active") cfg.active = Number(v);
+    else if (k === "hotkeys") cfg.hotkeys = Number(v);
+    else if (k === "usb_layout") cfg.usb_layout = Number(v);
+    else if (k === "office_key") cfg.office_key = Number(v);
+    else {
+      const m = /^p(\d)\.(.+)$/.exec(k);
+      if (!m) return;
+      const p = cfg.profiles[Number(m[1])];
+      if (m[2].startsWith("map.")) p.map[m[2].slice(4)] = v.split(",").map(Number);
+      else if (m[2].startsWith("mod.")) {
+        const [, id, key] = m[2].split(".");
+        p.mods = p.mods || {};
+        (p.mods[id] = p.mods[id] || {})[key] = Number(v);
+      }
+      else p[m[2]] = Number(v);
+    }
+    return;
+  }
+  if (line.startsWith("MOD ") || line.startsWith("PAR ")) { parseModLine(line); return; }
+  if (line === "MODS_END") { renderModules(); return; }
+  if (line === "END") { loaded = true; render(); log("Configuração lida."); return; }
+  if (line.startsWith("INFO")) {
+    const g = re => (re.exec(line) || [])[1];
+    dev.version = g(/KMPad (\S+)/) || ""; dev.mode = g(/mode=(\w+)/) || ""; dev.board = g(/board=(\S+)/) || "";
+    const MODE_TXT = { combo: "ao vivo", classic: "configuração", office: "escritório", config: "configuração" };
+    $("status").textContent = `Ligado · v${dev.version} · ${MODE_TXT[dev.mode] || dev.mode} · teclados: ${g(/kbd=(\d+)/) ?? "?"} · ratos: ${g(/mouse=(\d+)/) ?? "?"}`;
+    $("liveNote").style.display = dev.mode === "combo" ? "" : "none";
+    $("btnGame").style.display = dev.mode === "combo" ? "none" : "";
+    checkUpdate();
+    return;
+  }
+  if (line === "OK") return;
+  if (line === "OK SAVED") { log("Gravado na memória do KMPad."); return; }
+  log(line);
+}
+
+// ---------------------------------------------------------------- UI
+function setVal(key, v) {
+  cfg.profiles[cur][key] = v;
+  throttledSend(`SET p${cur}.${key}=${v}`, key);
+  if (MOUSE_FIELDS.some(f => f[0] === key) || ["shape"].includes(key)) drawCurve();
+}
+const pending = {};
+function throttledSend(line, key) {
+  if (pending[key]) { pending[key].line = line; return; }
+  pending[key] = { line };
+  setTimeout(() => { send(pending[key].line); delete pending[key]; }, 60);
+}
+
+function sliderCtl(f) {
+  const [key, label, min, max, step, fmt, help] = f;
+  const p = cfg.profiles[cur];
+  const d = document.createElement("div");
+  d.className = "ctl";
+  d.innerHTML = `<label>${label}<b></b></label><input type="range" data-key="${key}" min="${min}" max="${max}" step="${step}">${help ? `<small>${help}</small>` : ""}`;
+  const r = d.querySelector("input"), b = d.querySelector("b");
+  r.value = p[key] ?? min;
+  b.textContent = fmt(Number(r.value));
+  r.oninput = () => {
+    const v = Number(r.value);
+    b.textContent = fmt(v);
+    setVal(key, v);
+    if (key === "sens_x" && $("linkXY") && $("linkXY").checked) {
+      setVal("sens_y", v);
+      const y = document.querySelector('input[data-key="sens_y"]');
+      if (y) { y.value = v; y.parentElement.querySelector("b").textContent = fmt(v); }
+    }
+  };
+  return d;
+}
+
+function selectCtl(s) {
+  const [key, label, opts] = s;
+  const d = document.createElement("div");
+  d.className = "ctl";
+  d.innerHTML = `<label>${label}</label><select>${opts.map(o => `<option value="${o[0]}">${o[1]}</option>`).join("")}</select>`;
+  const sel = d.querySelector("select");
+  sel.value = cfg.profiles[cur][key] ?? opts[0][0];
+  sel.onchange = () => setVal(key, Number(sel.value));
+  return d;
+}
+
+function checkCtl(key, label) {
+  const d = document.createElement("div");
+  d.className = "ctl";
+  d.innerHTML = `<label>&nbsp;</label><label class="check" style="justify-content:flex-start"><input type="checkbox"> ${label}</label>`;
+  const c = d.querySelector("input");
+  c.checked = !!cfg.profiles[cur][key];
+  c.onchange = () => setVal(key, c.checked ? 1 : 0);
+  return d;
+}
+
+let linkState = true;
+function render() {
+  // separadores
+  const tabs = $("tabs");
+  tabs.innerHTML = "";
+  for (let i = 0; i < NPROF; i++) {
+    const t = document.createElement("div");
+    t.className = "tab" + (i === cur ? " sel" : "");
+    t.innerHTML = `Perfil ${i + 1}${i === cfg.active ? '<span class="act">● ativo</span>' : ""}`;
+    t.onclick = () => { cur = i; render(); };
+    tabs.appendChild(t);
+  }
+  if ($("linkXY")) linkState = $("linkXY").checked;
+
+  const mc = $("mouseCtl"); mc.innerHTML = "";
+  MOUSE_FIELDS.forEach(f => mc.appendChild(sliderCtl(f)));
+  MOUSE_SELECTS.forEach(s => mc.appendChild(selectCtl(s)));
+  mc.appendChild(checkCtl("invert_y", "Inverter eixo Y"));
+  const link = document.createElement("div");
+  link.className = "ctl";
+  link.innerHTML = `<label>&nbsp;</label><label class="check" style="justify-content:flex-start"><input type="checkbox" id="linkXY"> Ligar X e Y</label>`;
+  mc.appendChild(link);
+  $("linkXY").checked = linkState;
+
+  const kc = $("keyCtl"); kc.innerHTML = "";
+  KEY_FIELDS.forEach(f => kc.appendChild(sliderCtl(f)));
+  KEY_SELECTS.forEach(s => kc.appendChild(selectCtl(s)));
+
+  // mapeamento
+  const maps = $("maps"); maps.innerHTML = "";
+  const p = cfg.profiles[cur];
+  for (const [title, outs] of GROUPS) {
+    const h = document.createElement("h3"); h.textContent = title; maps.appendChild(h);
+    const t = document.createElement("table");
+    for (const o of outs) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${OUT_LABEL[o]}</td><td></td><td></td>`;
+      const m = p.map[o] || [0, 0];
+      for (let s = 0; s < 2; s++) {
+        const b = document.createElement("button");
+        b.className = "slot" + (m[s] ? "" : " empty");
+        b.innerHTML = `<span>${keyName(m[s])}</span>${m[s] ? '<span class="x" title="Limpar">✕</span>' : ""}`;
+        b.onclick = e => {
+          if (e.target.classList.contains("x")) { setMap(o, s, 0); return; }
+          openBind(o, s);
+        };
+        tr.children[1 + s].appendChild(b);
+      }
+      t.appendChild(tr);
+    }
+    maps.appendChild(t);
+  }
+
+  renderModules();
+  $("hotkeys").checked = !!cfg.hotkeys;
+  $("officeKey").textContent = keyName(cfg.office_key || 0);
+  $("usbLayout").value = cfg.usb_layout || 0;
+  const ct = $("copyTo");
+  ct.innerHTML = [...Array(NPROF).keys()].filter(i => i !== cur).map(i => `<option value="${i}">para o perfil ${i + 1}</option>`).join("");
+  drawCurve();
+}
+
+function setMap(o, s, code) {
+  const p = cfg.profiles[cur];
+  const m = (p.map[o] || [0, 0]).slice();
+  m[s] = code;
+  p.map[o] = m;
+  send(`SET p${cur}.map.${o}=${m[0]},${m[1]}`);
+  render();
+}
+
+// ---------------------------------------------------------------- atribuir tecla
+const SELECT_CODES = Object.keys(KEYNAMES).map(Number).sort((a, b) => a - b);
+function openBindGeneric(title, current, onPick) {
+  bindTarget = onPick;
+  $("mTitle").textContent = title;
+  $("mSelect").innerHTML = `<option value="0">— nada —</option>` + SELECT_CODES.map(c => `<option value="${c}">${keyName(c)}</option>`).join("");
+  $("mSelect").value = current || 0;
+  $("modal").classList.add("show");
+}
+function openBind(o, s) {
+  const cur0 = (cfg.profiles[cur].map[o] || [0, 0])[s];
+  openBindGeneric(`Atribuir: ${OUT_LABEL[o]} (opção ${s + 1})`, cur0, code => setMap(o, s, code));
+}
+function closeBind() { $("modal").classList.remove("show"); bindTarget = null; }
+function pick(code) { const cb = bindTarget; closeBind(); if (cb) cb(code); }
+function gotKey(code) { if (bindTarget) pick(code); }
+$("mCancel").onclick = closeBind;
+$("mClear").onclick = () => pick(0);
+$("mOk").onclick = () => pick(Number($("mSelect").value));
+
+// ---------------------------------------------------------------- módulos
+const MODULES = [];          // [{id, name, desc, params:[{key,type,min,max,def,label,help,options}]}]
+function parseModLine(line) {
+  if (line.startsWith("MOD ")) {
+    const [id, name, desc] = line.slice(4).split("|");
+    MODULES.push({ id, name, desc, params: [] });
+  } else if (line.startsWith("PAR ")) {
+    const parts = line.slice(4).split("|");
+    const [id, key, type, min, max, def, label, help] = parts;
+    const options = parts.slice(8).filter(x => x !== "");
+    const m = MODULES.find(x => x.id === id);
+    if (m) m.params.push({ key, type, min: +min, max: +max, def: +def, label, help, options });
+  }
+}
+function setMod(id, key, v) {
+  const p = cfg.profiles[cur];
+  p.mods = p.mods || {};
+  p.mods[id] = p.mods[id] || {};
+  p.mods[id][key] = v;
+  throttledSend(`SET p${cur}.mod.${id}.${key}=${v}`, `mod.${id}.${key}`);
+}
+function renderModules() {
+  const box = $("mods");
+  box.innerHTML = "";
+  if (!MODULES.length) { box.innerHTML = `<p class="hint">Este firmware não tem módulos.</p>`; return; }
+  const p = cfg.profiles[cur];
+  const pm = (p.mods || {});
+  for (const m of MODULES) {
+    const st = pm[m.id] || {};
+    const card = document.createElement("div");
+    card.className = "mod" + (st.en ? " on" : "");
+    card.innerHTML = `<div class="modhead"><label class="switch"><input type="checkbox"><span></span></label>
+      <div><b>${m.name}</b><div class="hint" style="margin:0">${m.desc}</div></div></div><div class="grid modparams"></div>`;
+    const sw = card.querySelector("input");
+    sw.checked = !!st.en;
+    sw.onchange = () => { setMod(m.id, "en", sw.checked ? 1 : 0); card.classList.toggle("on", sw.checked); };
+    const grid = card.querySelector(".modparams");
+    for (const prm of m.params) {
+      const v = st[prm.key] ?? prm.def;
+      const d = document.createElement("div");
+      d.className = "ctl";
+      if (prm.type === "int") {
+        d.innerHTML = `<label>${prm.label}<b>${v}</b></label><input type="range" min="${prm.min}" max="${prm.max}" value="${v}">`;
+        const r = d.querySelector("input"), b = d.querySelector("b");
+        r.oninput = () => { b.textContent = r.value; setMod(m.id, prm.key, Number(r.value)); };
+      } else if (prm.type === "bool") {
+        d.innerHTML = `<label>&nbsp;</label><label class="check" style="justify-content:flex-start"><input type="checkbox"> ${prm.label}</label>`;
+        const c = d.querySelector("input"); c.checked = !!v;
+        c.onchange = () => setMod(m.id, prm.key, c.checked ? 1 : 0);
+      } else if (prm.type === "enum" || prm.type === "output") {
+        const opts = prm.type === "output" ? OUTPUTS.map((o, i) => [i, o[1]]) : prm.options.map((o, i) => [i, o]);
+        d.innerHTML = `<label>${prm.label}</label><select>${opts.map(o => `<option value="${o[0]}">${o[1]}</option>`).join("")}</select>`;
+        const sel = d.querySelector("select"); sel.value = v;
+        sel.onchange = () => setMod(m.id, prm.key, Number(sel.value));
+      } else if (prm.type === "source") {
+        d.innerHTML = `<label>${prm.label}</label><button class="slot">${keyName(v)}</button>`;
+        d.querySelector("button").onclick = () => openBindGeneric(`${m.name}: ${prm.label}`, v, code => { setMod(m.id, prm.key, code); renderModules(); });
+      }
+      if (prm.help) d.insertAdjacentHTML("beforeend", `<small>${prm.help}</small>`);
+      grid.appendChild(d);
+    }
+    box.appendChild(card);
+  }
+}
+
+// ---------------------------------------------------------------- curva
+function shape(p, r) {
+  if (r <= 1e-6) return 0;
+  r = Math.min(r, 1);
+  const c = Math.pow(r, p.curve / 100);
+  let ad = p.anti_deadzone / 100;
+  const mx = p.max_out / 100;
+  if (ad > mx) ad = mx;
+  return ad + (mx - ad) * c;
+}
+function preview(p, v) {
+  if (v < p.mouse_deadzone / 100) return 0;
+  return shape(p, v * (p.sens_x / 100) / 8);
+}
+function drawCurve() {
+  const p = cfg.profiles[cur];
+  if (p.curve === undefined) return;
+  const cv = $("curve"), g = cv.getContext("2d");
+  const W = cv.width, H = cv.height, L = 44, B = 30, T = 12, R = 14;
+  g.clearRect(0, 0, W, H);
+  const maxV = 16;
+  const X = v => L + (W - L - R) * v / maxV, Y = o => H - B - (H - B - T) * o;
+  g.strokeStyle = "#2a2f3a"; g.fillStyle = "#8b93a3"; g.font = "12px system-ui"; g.lineWidth = 1;
+  for (let v = 0; v <= maxV; v += 2) { g.beginPath(); g.moveTo(X(v), T); g.lineTo(X(v), H - B); g.stroke(); g.fillText(v, X(v) - 4, H - 10); }
+  for (let o = 0; o <= 1.001; o += .25) { g.beginPath(); g.moveTo(L, Y(o)); g.lineTo(W - R, Y(o)); g.stroke(); g.fillText(Math.round(o * 100) + "%", 4, Y(o) + 4); }
+  g.setLineDash([5, 5]); g.strokeStyle = "#ffb454";
+  g.beginPath(); g.moveTo(L, Y(p.anti_deadzone / 100)); g.lineTo(W - R, Y(p.anti_deadzone / 100)); g.stroke();
+  g.setLineDash([]);
+  g.strokeStyle = "#4fd1a5"; g.lineWidth = 2.5; g.beginPath();
+  for (let i = 0; i <= 400; i++) {
+    const v = maxV * i / 400, o = preview(p, v);
+    if (i === 0) g.moveTo(X(v), Y(o)); else g.lineTo(X(v), Y(o));
+  }
+  g.stroke();
+}
+
+// ---------------------------------------------------------------- ao vivo
+const LIVE_BTNS = [["A",0x1000],["B",0x2000],["X",0x4000],["Y",0x8000],["LB",0x100],["RB",0x200],["Back",0x20],["Start",0x10],
+  ["Guide",0x400],["L3",0x40],["R3",0x80],["↑",1],["↓",2],["←",4],["→",8]];
+function stickSvg(id) {
+  $(id).innerHTML = `<circle r="100" fill="#1e222b" stroke="#2a2f3a"/><line x1="-100" x2="100" stroke="#2a2f3a"/><line y1="-100" y2="100" stroke="#2a2f3a"/>
+    <circle r="0" fill="none" stroke="#ffb454" stroke-dasharray="4 4" class="adz"/><circle r="9" fill="#4fd1a5" class="pt"/>`;
+}
+stickSvg("ls"); stickSvg("rs");
+$("liveBtns").innerHTML = LIVE_BTNS.map(b => `<span data-m="${b[1]}">${b[0]}</span>`).join("");
+function live([lx, ly, rx, ry, lt, rt, btn, act]) {
+  const put = (id, x, y) => { const pt = $(id).querySelector(".pt"); pt.setAttribute("cx", x / 327.67); pt.setAttribute("cy", -y / 327.67); };
+  put("ls", lx, ly); put("rs", rx, ry);
+  const p = cfg.profiles[cur];
+  const ms = p.mouse_stick ? "ls" : "rs";
+  $("ls").querySelector(".adz").setAttribute("r", ms === "ls" ? (p.anti_deadzone || 0) : 0);
+  $("rs").querySelector(".adz").setAttribute("r", ms === "rs" ? (p.anti_deadzone || 0) : 0);
+  $("lt").style.width = (lt / 2.55) + "%";
+  $("rt").style.width = (rt / 2.55) + "%";
+  document.querySelectorAll("#liveBtns span").forEach(s => s.classList.toggle("on", (btn & Number(s.dataset.m)) !== 0));
+  if (loaded && act !== cfg.active) { cfg.active = act; render(); }
+}
+
+// ---------------------------------------------------------------- botões
+$("btnConnect").onclick = async () => {
+  try {
+    const p = await navigator.serial.requestPort({ filters: KMPAD_VIDS.map(v => ({ usbVendorId: v })) });
+    await connect(p);
+  } catch (e) { if (e.name !== "NotFoundError") log("Não foi possível ligar: " + e.message); }
+};
+$("btnSave").onclick = () => { expectReconnect = true; log("A gravar… o KMPad reinicia em modo configuração."); send("SAVE"); };
+$("btnGame").onclick = () => {
+  if (!confirm("Voltar ao modo jogo? As alterações que não gravaste perdem-se.")) return;
+  expectReconnect = false; send("GAME"); log("A reiniciar em modo jogo.");
+};
+$("btnBoot").onclick = () => {
+  if (!confirm("Reiniciar no modo de atualização (aparece a unidade RPI-RP2 / RP2350 para copiares o .uf2)?")) return;
+  send("BOOTSEL");
+};
+$("officeKey").onclick = () => openBindGeneric("Tecla do modo escritório", cfg.office_key, code => {
+  cfg.office_key = code; send(`SET office_key=${code}`); render();
+});
+$("usbLayout").onchange = e => { cfg.usb_layout = Number(e.target.value); send(`SET usb_layout=${cfg.usb_layout}`); };
+$("btnLayout").onclick = () => {
+  if (!confirm("Gravar e reiniciar o KMPad para aplicar a ligação USB?")) return;
+  expectReconnect = true; send("SAVE");
+};
+$("hotkeys").onchange = e => { cfg.hotkeys = e.target.checked ? 1 : 0; send(`SET hotkeys=${cfg.hotkeys}`); };
+$("btnActive").onclick = () => { cfg.active = cur; send(`SET active=${cur}`); render(); };
+$("btnCopy").onclick = () => {
+  const to = Number($("copyTo").value);
+  if (!confirm(`Copiar o perfil ${cur + 1} para o perfil ${to + 1}?`)) return;
+  send(`COPY ${cur} ${to}`);
+  cfg.profiles[to] = JSON.parse(JSON.stringify(cfg.profiles[cur]));
+  render();
+};
+$("btnReset").onclick = () => {
+  if (!confirm(`Repor o perfil ${cur + 1} com os valores de fábrica?`)) return;
+  send(`DEFAULTS ${cur}`); send("GET");
+};
+$("btnExport").onclick = () => {
+  const blob = new Blob([JSON.stringify(cfg, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "kmpad-config.json";
+  a.click();
+};
+$("btnImport").onclick = () => $("fileImport").click();
+$("fileImport").onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    if (!Array.isArray(j.profiles)) throw new Error("ficheiro inválido");
+    send(`SET hotkeys=${j.hotkeys ? 1 : 0}`);
+    send(`SET active=${Number(j.active) || 0}`);
+    j.profiles.slice(0, NPROF).forEach((p, i) => {
+      for (const [k, v] of Object.entries(p)) {
+        if (k === "map") for (const [o, m] of Object.entries(v)) send(`SET p${i}.map.${o}=${m[0] | 0},${m[1] | 0}`);
+        else if (k === "mods") for (const [id, prm] of Object.entries(v)) for (const [pk, pv] of Object.entries(prm)) send(`SET p${i}.mod.${id}.${pk}=${pv | 0}`);
+        else send(`SET p${i}.${k}=${v | 0}`);
+      }
+    });
+    send("GET");
+    log("Importado. Carrega em 'Gravar' para guardar no KMPad.");
+  } catch (err) { log("Erro a importar: " + err.message); }
+  e.target.value = "";
+};
+
+// ---------------------------------------------------------------- atualizações
+function newer(a, b) {
+  const pa = a.split(".").map(Number), pb = b.split(".").map(Number);
+  for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0); }
+  return false;
+}
+async function checkUpdate() {
+  const box = $("updateBox");
+  try {
+    const r = await fetch(RELEASES + "version.json", { cache: "no-store" });
+    if (!r.ok) return;
+    const j = await r.json();
+    const file = j.files && j.files[dev.board];
+    if (!file || !dev.version || !newer(j.version, dev.version)) { box.style.display = "none"; return; }
+    box.style.display = "";
+    box.innerHTML = `Há uma versão nova do firmware: <b>v${j.version}</b> (tens a v${dev.version}). ${j.notes ? "<br>" + j.notes : ""}
+      <div class="row" style="margin-top:10px"><a class="primary" id="updLink" href="${RELEASES + file}" download><button class="primary">1. Descarregar</button></a>
+      <button id="updBoot">2. Pôr o KMPad em modo de atualização</button></div>
+      <small>Depois arrasta o ficheiro descarregado para a unidade <b>RPI-RP2</b> que aparece. O KMPad reinicia sozinho com a versão nova.</small>`;
+    $("updBoot").onclick = () => { expectReconnect = false; send("BOOTSEL"); log("Arrasta o .uf2 para a unidade RPI-RP2."); };
+  } catch (e) { /* sem internet: ignora */ }
+}
+
+if (!("serial" in navigator)) { $("noSerial").style.display = ""; $("btnConnect").disabled = true; }
+render();
+</script>
+</body>
+</html>
