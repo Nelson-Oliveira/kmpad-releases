@@ -43,13 +43,14 @@
   canvas { width: 100%; background: var(--panel2); border-radius: 8px; display: block; }
   table { width: 100%; border-collapse: collapse; }
   td { padding: 5px 4px; border-bottom: 1px solid var(--line); }
-  td:first-child { color: var(--muted); width: 38%; }
+  td:first-child { color: var(--muted); width: 30%; }
   .slot { width: 100%; text-align: left; padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; }
   .slot.empty { color: var(--muted); }
   .slot .x { color: var(--muted); padding: 0 4px; }
   .slot .x:hover { color: var(--bad); }
-  .maps { columns: 2 360px; column-gap: 22px; }
-  .maps table { break-inside: avoid; margin-bottom: 10px; }
+  .maps { columns: 2 560px; column-gap: 22px; }
+  tr.th td { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; border-bottom: none; padding-bottom: 0; }
+  .maps table { break-inside: avoid; margin-bottom: 10px; table-layout: fixed; }
   .maps h3 { font-size: 12px; color: var(--accent2); text-transform: uppercase; letter-spacing: .6px; margin: 10px 0 4px; }
   .live { position: sticky; top: 76px; }
   .sticks { display: flex; justify-content: space-around; gap: 10px; margin: 8px 0 14px; }
@@ -143,6 +144,12 @@
     </div>
 
     <div class="card">
+      <h2>Combinações</h2>
+      <p class="hint">Uma tecla carrega vários botões do comando ao mesmo tempo (ex.: uma tecla = LT + RT). Funciona junto com o mapeamento normal.</p>
+      <div id="combos"></div>
+    </div>
+
+    <div class="card">
       <h2>Módulos</h2>
       <p class="hint">Funções extra incluídas no firmware. Liga as que quiseres neste perfil.</p>
       <div id="mods"></div>
@@ -196,6 +203,8 @@
     <div class="pulse">À espera…</div>
     <div style="font-size:13px;color:var(--muted);margin-bottom:6px">Ou escolhe da lista:</div>
     <select id="mSelect"></select>
+    <div id="mMsRow" style="display:none;margin-top:12px"><div style="font-size:13px;color:var(--muted);margin-bottom:6px">Duração (ms) — quanto tempo o botão fica carregado depois de um toque</div>
+      <input type="number" id="mMs" min="20" max="3000" step="10" style="width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit"></div>
     <div class="row" style="margin-top:16px;justify-content:flex-end">
       <button id="mClear" class="danger">Limpar</button>
       <button id="mCancel">Cancelar</button>
@@ -376,6 +385,8 @@ function handleLine(line) {
       if (!m) return;
       const p = cfg.profiles[Number(m[1])];
       if (m[2].startsWith("map.")) p.map[m[2].slice(4)] = v.split(",").map(Number);
+      else if (m[2].startsWith("hold.")) { p.hold = p.hold || {}; p.hold[m[2].slice(5)] = v.split(",").map(Number); }
+      else if (m[2].startsWith("combo.")) { p.combos = p.combos || []; p.combos[Number(m[2].slice(6))] = v.split(",").map(Number); }
       else if (m[2].startsWith("mod.")) {
         const [, id, key] = m[2].split(".");
         p.mods = p.mods || {};
@@ -498,9 +509,19 @@ function render() {
   for (const [title, outs] of GROUPS) {
     const h = document.createElement("h3"); h.textContent = title; maps.appendChild(h);
     const t = document.createElement("table");
+    t.innerHTML = `<tr class="th"><td></td><td>Tecla</td><td>Alternativa</td><td title="Um toque mantém o botão carregado durante X ms">Toque = segurar</td></tr>`;
     for (const o of outs) {
       const tr = document.createElement("tr");
-      tr.innerHTML = `<td>${OUT_LABEL[o]}</td><td></td><td></td>`;
+      tr.innerHTML = `<td>${OUT_LABEL[o]}</td><td></td><td></td><td></td>`;
+      const hd = (p.hold || {})[o] || [0, 500];
+      const hb = document.createElement("button");
+      hb.className = "slot" + (hd[0] ? "" : " empty");
+      hb.innerHTML = `<span>${hd[0] ? keyName(hd[0]) + " · " + hd[1] + " ms" : "—"}</span>${hd[0] ? '<span class="x" title="Limpar">✕</span>' : ""}`;
+      hb.onclick = e => {
+        if (e.target.classList.contains("x")) { setHold(o, 0, hd[1]); return; }
+        openBindGeneric(`Toque = segurar: ${OUT_LABEL[o]}`, hd[0], (code, ms) => setHold(o, code, ms), hd[1]);
+      };
+      tr.children[3].appendChild(hb);
       const m = p.map[o] || [0, 0];
       for (let s = 0; s < 2; s++) {
         const b = document.createElement("button");
@@ -517,6 +538,7 @@ function render() {
     maps.appendChild(t);
   }
 
+  renderCombos();
   renderModules();
   $("hotkeys").checked = !!cfg.hotkeys;
   $("officeKey").textContent = keyName(cfg.office_key || 0);
@@ -525,6 +547,48 @@ function render() {
   const ct = $("copyTo");
   ct.innerHTML = [...Array(NPROF).keys()].filter(i => i !== cur).map(i => `<option value="${i}">para o perfil ${i + 1}</option>`).join("");
   drawCurve();
+}
+
+function setHold(o, code, ms) {
+  const p = cfg.profiles[cur];
+  p.hold = p.hold || {};
+  p.hold[o] = [code, ms];
+  send(`SET p${cur}.hold.${o}=${code},${ms}`);
+  render();
+}
+function setCombo(k, v) {
+  const p = cfg.profiles[cur];
+  p.combos = p.combos || [];
+  p.combos[k] = v;
+  send(`SET p${cur}.combo.${k}=${v.join(",")}`);
+  render();
+}
+function renderCombos() {
+  const box = $("combos");
+  box.innerHTML = "";
+  const p = cfg.profiles[cur];
+  const opts = `<option value="0">—</option>` + OUTPUTS.map((o, i) => `<option value="${i + 1}">${o[1]}</option>`).join("");
+  const t = document.createElement("table");
+  t.innerHTML = `<tr class="th"><td>Tecla</td><td>Botão 1</td><td>Botão 2</td><td>Botão 3</td></tr>`;
+  for (let k = 0; k < 8; k++) {
+    const v = (p.combos || [])[k] || [0, 0, 0, 0];
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td></td><td><select>${opts}</select></td><td><select>${opts}</select></td><td><select>${opts}</select></td>`;
+    const b = document.createElement("button");
+    b.className = "slot" + (v[0] ? "" : " empty");
+    b.innerHTML = `<span>${keyName(v[0])}</span>${v[0] ? '<span class="x" title="Limpar">✕</span>' : ""}`;
+    b.onclick = e => {
+      if (e.target.classList.contains("x")) { setCombo(k, [0, 0, 0, 0]); return; }
+      openBindGeneric(`Combinação ${k + 1}: tecla`, v[0], code => setCombo(k, [code, v[1], v[2], v[3]]));
+    };
+    tr.children[0].appendChild(b);
+    tr.querySelectorAll("select").forEach((sel, j) => {
+      sel.value = v[j + 1];
+      sel.onchange = () => { const nv = v.slice(); nv[j + 1] = Number(sel.value); setCombo(k, nv); };
+    });
+    t.appendChild(tr);
+  }
+  box.appendChild(t);
 }
 
 function setMap(o, s, code) {
@@ -538,8 +602,12 @@ function setMap(o, s, code) {
 
 // ---------------------------------------------------------------- atribuir tecla
 const SELECT_CODES = Object.keys(KEYNAMES).map(Number).sort((a, b) => a - b);
-function openBindGeneric(title, current, onPick) {
+let bindMs = false;
+function openBindGeneric(title, current, onPick, ms) {
   bindTarget = onPick;
+  bindMs = ms !== undefined;
+  $("mMsRow").style.display = bindMs ? "" : "none";
+  if (bindMs) $("mMs").value = ms || 500;
   $("mTitle").textContent = title;
   $("mSelect").innerHTML = `<option value="0">— nada —</option>` + SELECT_CODES.map(c => `<option value="${c}">${keyName(c)}</option>`).join("");
   $("mSelect").value = current || 0;
@@ -550,8 +618,15 @@ function openBind(o, s) {
   openBindGeneric(`Atribuir: ${OUT_LABEL[o]} (opção ${s + 1})`, cur0, code => setMap(o, s, code));
 }
 function closeBind() { $("modal").classList.remove("show"); bindTarget = null; }
-function pick(code) { const cb = bindTarget; closeBind(); if (cb) cb(code); }
-function gotKey(code) { if (bindTarget) pick(code); }
+function pick(code) {
+  const cb = bindTarget, ms = Math.min(3000, Math.max(20, Number($("mMs").value) || 500));
+  closeBind(); if (cb) cb(code, ms);
+}
+function gotKey(code) {
+  if (!bindTarget) return;
+  if (bindMs) { $("mSelect").value = code; return; }   // com duração: escolhe a tecla e espera pelo OK
+  pick(code);
+}
 $("mCancel").onclick = closeBind;
 $("mClear").onclick = () => pick(0);
 $("mOk").onclick = () => pick(Number($("mSelect").value));
@@ -739,6 +814,8 @@ $("fileImport").onchange = async e => {
     j.profiles.slice(0, NPROF).forEach((p, i) => {
       for (const [k, v] of Object.entries(p)) {
         if (k === "map") for (const [o, m] of Object.entries(v)) send(`SET p${i}.map.${o}=${m[0] | 0},${m[1] | 0}`);
+        else if (k === "hold") for (const [o, h] of Object.entries(v)) send(`SET p${i}.hold.${o}=${h[0] | 0},${h[1] | 0}`);
+        else if (k === "combos") v.forEach((cb, j) => cb && send(`SET p${i}.combo.${j}=${cb.map(x => x | 0).join(",")}`));
         else if (k === "mods") for (const [id, prm] of Object.entries(v)) for (const [pk, pv] of Object.entries(prm)) send(`SET p${i}.mod.${id}.${pk}=${pv | 0}`);
         else send(`SET p${i}.${k}=${v | 0}`);
       }
