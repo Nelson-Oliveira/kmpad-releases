@@ -395,6 +395,8 @@ function handleLine(line) {
     checkUpdate();
     return;
   }
+  if (line.startsWith("L ")) { log(line.slice(2)); return; }
+  if (line === "LOG_BEGIN" || line === "LOG_END") { log("--- " + line + " ---"); return; }
   if (line === "OK") return;
   if (line === "OK SAVED") { log("Gravado na memória do KMPad."); return; }
   log(line);
@@ -687,7 +689,7 @@ $("btnGame").onclick = () => {
   expectReconnect = false; send("GAME"); log("A reiniciar em modo jogo.");
 };
 $("btnCopyLog").onclick = () => { navigator.clipboard.writeText($("log").textContent); log("(copiado)"); };
-$("btnDev").onclick = () => { log("--- Diagnóstico ---"); send("INFO"); send("DEV"); };
+$("btnDev").onclick = () => { log("--- Diagnóstico ---"); send("INFO"); send("DEV"); send("LOG"); };
 $("btnBoot").onclick = () => {
   if (!confirm("Reiniciar no modo de atualização (aparece a unidade RPI-RP2 / RP2350 para copiares o .uf2)?")) return;
   send("BOOTSEL");
