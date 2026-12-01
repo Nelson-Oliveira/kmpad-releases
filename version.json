@@ -1,6 +1,6 @@
 {
-  "version": "1.3.4",
-  "notes": "Delete src/modules/recoil_control.c",
+  "version": "1.3.5",
+  "notes": "v1.3.5: atualização automática mais robusta (apaga por setor, repete, regista o passo que falhou)",
   "files": {
     "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",

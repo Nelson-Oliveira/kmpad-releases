@@ -399,6 +399,7 @@ function handleLine(line) {
     checkUpdate();
     return;
   }
+  if (line.startsWith("FW STAT")) { log(line); return; }
   if (line.startsWith("FW ")) { fwResponse(line); return; }
   if (line.startsWith("L ")) { log(line.slice(2)); return; }
   if (line === "LOG_BEGIN" || line === "LOG_END") { log("--- " + line + " ---"); return; }
@@ -789,9 +790,15 @@ function fwCmd(line, re, ms = 8000) {
     send(line);
   });
 }
+async function fwRetry(line, re, ms, tries = 3) {
+  for (let i = 1; ; i++) {
+    try { return await fwCmd(line, re, ms); }
+    catch (e) { if (i >= tries || e.message !== "sem resposta") throw e; log(`Sem resposta a "${line.slice(0, 20)}…", a repetir (${i})`); }
+  }
+}
 async function autoUpdate(url) {
-  const box = $("updateBox");
   const status = t => { $("updStatus").textContent = t; };
+  let step = "descarregar";
   try {
     $("updAuto").disabled = true;
     status("A descarregar…");
@@ -800,22 +807,28 @@ async function autoUpdate(url) {
     const img = parseUf2(await r.arrayBuffer());
     send("MON 0");
     status("A preparar a placa…");
-    await fwCmd(`FWBEGIN ${img.length} ${crc32(img)}`, /^FW OK BEGIN/, 20000);
+    step = "início";
+    log(`Atualização: ${img.length} bytes, crc ${crc32(img).toString(16)}`);
+    await fwRetry(`FWBEGIN ${img.length} ${crc32(img)}`, /^FW OK BEGIN/, 5000);
     for (let off = 0; off < img.length; off += 256) {
+      step = `envio (${Math.round(100 * off / img.length)}%, byte ${off})`;
       const chunk = img.subarray(off, off + 256);
       let bin = "";
       for (let i = 0; i < chunk.length; i++) bin += String.fromCharCode(chunk[i]);
-      await fwCmd(`FWDATA ${off} ${btoa(bin)}`, new RegExp(`^FW OK ${off}$`));
+      await fwRetry(`FWDATA ${off} ${btoa(bin)}`, new RegExp(`^FW OK ${off}$`), 3000);
       if ((off / 256) % 8 === 0) status(`A enviar… ${Math.round(100 * off / img.length)}%`);
     }
     status("A instalar… a placa reinicia sozinha (não a desligues).");
     expectReconnect = true;
+    step = "instalação";
     await fwCmd("FWEND", /^FW OK INSTALL/, 10000);
     log("Firmware enviado. O KMPad está a reiniciar com a versão nova.");
   } catch (e) {
-    status("Falhou: " + e.message + ". Podes tentar de novo ou usar o modo manual.");
+    status(`Falhou no passo "${step}": ${e.message}. Podes tentar de novo ou usar o modo manual.`);
+    log(`Atualização falhou no passo "${step}": ${e.message}`);
     $("updAuto").disabled = false;
-    send("FWABORT"); send("MON 1");
+    expectReconnect = false;
+    send("FWSTAT"); send("FWABORT"); send("MON 1");
   }
 }
 
