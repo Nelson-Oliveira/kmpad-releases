@@ -110,6 +110,8 @@
       <div class="grid">
         <div class="ctl"><label>Tecla do modo escritório</label><button class="slot" id="officeKey">—</button>
           <small>Alterna entre comando e teclado/rato normais (como o "office mode" do AX200)</small></div>
+        <div class="ctl"><label>&nbsp;</label><label class="check" style="justify-content:flex-start"><input type="checkbox" id="bootOffice"> Arrancar em modo escritório</label>
+          <small>Ao ligar ou reiniciar, o KMPad começa como teclado/rato normais. Carrega na tecla do modo escritório para passar a comando.</small></div>
         <div class="ctl"><label>Ligação USB</label>
           <select id="usbLayout"><option value="0">Completa — ao vivo + escritório instantâneo (recomendado)</option><option value="1">Clássica — só comando X360 (compatibilidade)</option></select>
           <small>Muda depois de reiniciar. Usa a clássica se o Windows não reconhecer o comando.</small></div>
@@ -367,6 +369,7 @@ function handleLine(line) {
     else if (k === "hotkeys") cfg.hotkeys = Number(v);
     else if (k === "usb_layout") cfg.usb_layout = Number(v);
     else if (k === "office_key") cfg.office_key = Number(v);
+    else if (k === "boot_office") cfg.boot_office = Number(v);
     else {
       const m = /^p(\d)\.(.+)$/.exec(k);
       if (!m) return;
@@ -515,6 +518,7 @@ function render() {
   $("hotkeys").checked = !!cfg.hotkeys;
   $("officeKey").textContent = keyName(cfg.office_key || 0);
   $("usbLayout").value = cfg.usb_layout || 0;
+  $("bootOffice").checked = !!cfg.boot_office;
   const ct = $("copyTo");
   ct.innerHTML = [...Array(NPROF).keys()].filter(i => i !== cur).map(i => `<option value="${i}">para o perfil ${i + 1}</option>`).join("");
   drawCurve();
@@ -697,6 +701,7 @@ $("btnBoot").onclick = () => {
 $("officeKey").onclick = () => openBindGeneric("Tecla do modo escritório", cfg.office_key, code => {
   cfg.office_key = code; send(`SET office_key=${code}`); render();
 });
+$("bootOffice").onchange = e => { cfg.boot_office = e.target.checked ? 1 : 0; send(`SET boot_office=${cfg.boot_office}`); };
 $("usbLayout").onchange = e => { cfg.usb_layout = Number(e.target.value); send(`SET usb_layout=${cfg.usb_layout}`); };
 $("btnLayout").onclick = () => {
   if (!confirm("Gravar e reiniciar o KMPad para aplicar a ligação USB?")) return;
