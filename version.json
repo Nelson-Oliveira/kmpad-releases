@@ -1,6 +1,6 @@
 {
   "version": "1.4.2",
-  "notes": "v1.4.2: versão limpa; CI cancela builds anteriores ao receber um push novo",
+  "notes": "Página: toque = segurar fica com a primeira tecla (o clique no OK já não a substitui)",
   "files": {
     "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",

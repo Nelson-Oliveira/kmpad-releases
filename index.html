@@ -602,10 +602,12 @@ function setMap(o, s, code) {
 
 // ---------------------------------------------------------------- atribuir tecla
 const SELECT_CODES = Object.keys(KEYNAMES).map(Number).sort((a, b) => a - b);
-let bindMs = false;
+let bindMs = false, bindLocked = false;
 function openBindGeneric(title, current, onPick, ms) {
   bindTarget = onPick;
   bindMs = ms !== undefined;
+  bindLocked = false;
+  document.querySelector("#modal .pulse").textContent = "À espera…";
   $("mMsRow").style.display = bindMs ? "" : "none";
   if (bindMs) $("mMs").value = ms || 500;
   $("mTitle").textContent = title;
@@ -624,10 +626,19 @@ function pick(code) {
 }
 function gotKey(code) {
   if (!bindTarget) return;
-  if (bindMs) { $("mSelect").value = code; return; }   // com duração: escolhe a tecla e espera pelo OK
+  if (bindMs) {
+    // com duração: fica com a PRIMEIRA tecla e espera pelo OK. As seguintes são ignoradas,
+    // senão o clique do rato (ligado ao KMPad) no botão OK substituía a tecla escolhida.
+    if (bindLocked) return;
+    bindLocked = true;
+    $("mSelect").value = code;
+    document.querySelector("#modal .pulse").textContent = `Escolhida: ${keyName(code)} — ajusta a duração e carrega em OK`;
+    return;
+  }
   pick(code);
 }
 $("mCancel").onclick = closeBind;
+$("mSelect").onchange = () => { bindLocked = true; };
 $("mClear").onclick = () => pick(0);
 $("mOk").onclick = () => pick(Number($("mSelect").value));
 
