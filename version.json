@@ -1,6 +1,6 @@
 {
-  "version": "1.5.0",
-  "notes": "Add files via upload",
+  "version": "1.5.1",
+  "notes": "Update config.h",
   "files": {
     "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",
