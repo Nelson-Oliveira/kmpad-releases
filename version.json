@@ -2,8 +2,8 @@
   "version": "1.5.6",
   "notes": "Add files via upload",
   "files": {
-    "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",
-    "waveshare_rp2040_zero": "firmware/kmpad-waveshare_rp2040_zero.uf2"
+    "waveshare_rp2040_zero": "firmware/kmpad-waveshare_rp2040_zero.uf2",
+    "pico2": "firmware/kmpad-pico2.uf2"
   }
 }
