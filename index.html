@@ -124,7 +124,7 @@
   <h1>KM<span>Pad</span></h1>
   <div class="status"><div class="dot" id="dot"></div><span id="status">Desligado</span></div>
   <div class="spacer"></div>
-  <span style="color:var(--muted);font-size:12px" title="Versão desta página">página v1.5.1 · 0a25d3d</span>
+  <span style="color:var(--muted);font-size:12px" title="Versão desta página">página v1.5.2 · b0a18e1</span>
   <button id="btnConnect" class="primary">Ligar ao KMPad</button>
   <button id="btnSave" disabled>Gravar</button>
   <button id="btnGame" disabled>Voltar ao modo jogo</button>
@@ -261,8 +261,15 @@
     <div class="pulse">À espera…</div>
     <div style="font-size:13px;color:var(--muted);margin-bottom:6px">Ou escolhe da lista:</div>
     <select id="mSelect"></select>
-    <div id="mMsRow" style="display:none;margin-top:12px"><div style="font-size:13px;color:var(--muted);margin-bottom:6px">Duração (ms) — quanto tempo o botão fica carregado depois de um toque</div>
-      <input type="number" id="mMs" min="20" max="3000" step="10" style="width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit"></div>
+    <div id="mMsRow" style="display:none;margin-top:12px">
+      <div style="font-size:13px;color:var(--muted);margin-bottom:6px">Modo</div>
+      <select id="mMode">
+        <option value="0">Segurar — um toque mantém o botão carregado pelo menos X ms</option>
+        <option value="1">Pulso — cada toque carrega o botão exatamente X ms, mesmo que seguras</option>
+      </select>
+      <div style="font-size:13px;color:var(--muted);margin:10px 0 6px">Duração (ms)</div>
+      <input type="number" id="mMs" min="20" max="3000" step="10" style="width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit">
+      <small style="display:block;color:var(--muted);margin-top:6px">Ex.: CoD "carregar para deslizar, segurar para mergulhar" → tecla em <b>Pulso de 60 ms</b> desliza sempre. Ex.: placas no Y → <b>Segurar 600 ms</b>.</small></div>
     <div class="row" style="margin-top:16px;justify-content:flex-end">
       <button id="mClear" class="danger">Limpar</button>
       <button id="mCancel">Cancelar</button>
@@ -624,17 +631,17 @@ function render() {
   for (const [title, outs] of GROUPS) {
     const h = document.createElement("h3"); h.textContent = title; maps.appendChild(h);
     const t = document.createElement("table");
-    t.innerHTML = `<tr class="th"><td></td><td>Tecla</td><td>Alternativa</td><td title="Um toque mantém o botão carregado durante X ms">Toque = segurar</td></tr>`;
+    t.innerHTML = `<tr class="th"><td></td><td>Tecla</td><td>Alternativa</td><td title="Segurar: um toque mantém o botão carregado X ms · Pulso: cada toque carrega exatamente X ms">Toque temporizado</td></tr>`;
     for (const o of outs) {
       const tr = document.createElement("tr");
       tr.innerHTML = `<td>${OUT_LABEL[o]}</td><td></td><td></td><td></td>`;
-      const hd = (p.hold || {})[o] || [0, 500];
+      const hd = (p.hold || {})[o] || [0, 500, 0];
       const hb = document.createElement("button");
       hb.className = "slot" + (hd[0] ? "" : " empty");
-      hb.innerHTML = `<span>${hd[0] ? keyName(hd[0]) + " · " + hd[1] + " ms" : "—"}</span>${hd[0] ? '<span class="x" title="Limpar">✕</span>' : ""}`;
+      hb.innerHTML = `<span>${hd[0] ? keyName(hd[0]) + " · " + (hd[2] ? "pulso " : "") + hd[1] + " ms" : "—"}</span>${hd[0] ? '<span class="x" title="Limpar">✕</span>' : ""}`;
       hb.onclick = e => {
-        if (e.target.classList.contains("x")) { setHold(o, 0, hd[1]); return; }
-        openBindGeneric(`Toque = segurar: ${OUT_LABEL[o]}`, hd[0], (code, ms) => setHold(o, code, ms), hd[1]);
+        if (e.target.classList.contains("x")) { setHold(o, 0, hd[1], 0); return; }
+        openBindGeneric(`Toque temporizado: ${OUT_LABEL[o]}`, hd[0], (code, ms, mode) => setHold(o, code, ms, mode), hd[1], hd[2]);
       };
       tr.children[3].appendChild(hb);
       const m = p.map[o] || [0, 0];
@@ -674,11 +681,11 @@ function render() {
   drawCurve();
 }
 
-function setHold(o, code, ms) {
+function setHold(o, code, ms, mode) {
   const p = cfg.profiles[cur];
   p.hold = p.hold || {};
-  p.hold[o] = [code, ms];
-  send(`SET p${cur}.hold.${o}=${code},${ms}`);
+  p.hold[o] = [code, ms, mode ? 1 : 0];
+  send(`SET p${cur}.hold.${o}=${code},${ms},${mode ? 1 : 0}`);
   render();
 }
 function setCombo(k, v) {
@@ -728,13 +735,13 @@ function setMap(o, s, code) {
 // ---------------------------------------------------------------- atribuir tecla
 const SELECT_CODES = Object.keys(KEYNAMES).map(Number).sort((a, b) => a - b);
 let bindMs = false, bindLocked = false;
-function openBindGeneric(title, current, onPick, ms) {
+function openBindGeneric(title, current, onPick, ms, mode) {
   bindTarget = onPick;
   bindMs = ms !== undefined;
   bindLocked = false;
   document.querySelector("#modal .pulse").textContent = "À espera…";
   $("mMsRow").style.display = bindMs ? "" : "none";
-  if (bindMs) $("mMs").value = ms || 500;
+  if (bindMs) { $("mMs").value = ms || 500; $("mMode").value = mode ? 1 : 0; }
   $("mTitle").textContent = title;
   $("mSelect").innerHTML = `<option value="0">— nada —</option>` + SELECT_CODES.map(c => `<option value="${c}">${keyName(c)}</option>`).join("");
   $("mSelect").value = current || 0;
@@ -746,8 +753,8 @@ function openBind(o, s) {
 }
 function closeBind() { $("modal").classList.remove("show"); bindTarget = null; }
 function pick(code) {
-  const cb = bindTarget, ms = Math.min(3000, Math.max(20, Number($("mMs").value) || 500));
-  closeBind(); if (cb) cb(code, ms);
+  const cb = bindTarget, ms = Math.min(3000, Math.max(20, Number($("mMs").value) || 500)), mode = Number($("mMode").value);
+  closeBind(); if (cb) cb(code, ms, mode);
 }
 function gotKey(code) {
   if (!bindTarget) return;
@@ -980,7 +987,7 @@ function profileLines(i, p) {
   for (const [k, v] of Object.entries(p)) {
     if (k === "name") { if (v) out.push(`SET p${i}.name=${String(v).replace(/[|=\r\n]/g, " ")}`); }
     else if (k === "map") for (const [o, m] of Object.entries(v)) out.push(`SET p${i}.map.${o}=${m[0] | 0},${m[1] | 0}`);
-    else if (k === "hold") for (const [o, h] of Object.entries(v)) out.push(`SET p${i}.hold.${o}=${h[0] | 0},${h[1] | 0}`);
+    else if (k === "hold") for (const [o, h] of Object.entries(v)) out.push(`SET p${i}.hold.${o}=${h[0] | 0},${h[1] | 0},${h[2] | 0}`);
     else if (k === "combos") v.forEach((cb, j) => cb && out.push(`SET p${i}.combo.${j}=${cb.map(x => x | 0).join(",")}`));
     else if (k === "mods") for (const [id, prm] of Object.entries(v)) for (const [pk, pv] of Object.entries(prm)) out.push(`SET p${i}.mod.${id}.${pk}=${pv | 0}`);
     else if (typeof v === "number") out.push(`SET p${i}.${k}=${v | 0}`);

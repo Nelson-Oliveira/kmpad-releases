@@ -1,6 +1,6 @@
 {
-  "version": "1.5.1",
-  "notes": "Delete src/modules/ads_precision.c",
+  "version": "1.5.2",
+  "notes": "v1.5.2: modo pulso no toque temporizado (ex.: deslizar sem mergulhar no CoD)",
   "files": {
     "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",
