@@ -95,6 +95,7 @@
   <h1>KM<span>Pad</span></h1>
   <div class="status"><div class="dot" id="dot"></div><span id="status">Desligado</span></div>
   <div class="spacer"></div>
+  <span style="color:var(--muted);font-size:12px" title="Versão desta página">página v1.4.4 · 5c39278</span>
   <button id="btnConnect" class="primary">Ligar ao KMPad</button>
   <button id="btnSave" disabled>Gravar</button>
   <button id="btnGame" disabled>Voltar ao modo jogo</button>
@@ -477,6 +478,7 @@ function sliderCtl(f) {
   d.innerHTML = `<label>${label}<b></b></label><input type="range" data-key="${key}" min="${min}" max="${max}" step="${step}">${help ? `<small>${help}</small>` : ""}`;
   addInfo(d, key);
   const r = d.querySelector("input"), b = d.querySelector("b");
+  if ((p[key] ?? min) > max) r.max = p[key];          // nunca cortar um valor vindo da placa
   r.value = p[key] ?? min;
   b.textContent = fmt(Number(r.value));
   r.oninput = () => {
