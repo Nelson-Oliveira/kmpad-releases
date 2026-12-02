@@ -1,6 +1,6 @@
 {
   "version": "1.4.3",
-  "notes": "Delete src/modules/timed_press.c",
+  "notes": "v1.4.3: anti-deadzone até 100%",
   "files": {
     "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",

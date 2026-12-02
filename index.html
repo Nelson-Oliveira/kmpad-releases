@@ -243,7 +243,7 @@ const MOUSE_FIELDS = [
   ["sens_y", "Sensibilidade Y", 1, 2000, 1, v => (v/100).toFixed(2), ""],
   ["ads_sens", "Sensibilidade a mirar (ADS)", 10, 300, 1, v => v + "%", "Aplica-se enquanto LT está carregado"],
   ["curve", "Curva de resposta", 30, 400, 1, v => (v/100).toFixed(2), "1.00 linear · >1 mais precisão no centro · <1 mais agressiva"],
-  ["anti_deadzone", "Anti-deadzone", 0, 90, 1, v => v + "%", "Ajusta à deadzone do jogo para não haver 'zona morta'"],
+  ["anti_deadzone", "Anti-deadzone", 0, 100, 1, v => v + "%", "Ajusta à deadzone do jogo para não haver 'zona morta'"],
   ["max_out", "Saída máxima", 30, 100, 1, v => v + "%", ""],
   ["smoothing", "Suavização", 0, 95, 1, v => v + "%", "Mais = mais suave, mas com mais atraso"],
   ["window_ms", "Janela de velocidade", 1, 32, 1, v => v + " ms", "Média do movimento; sobe se o stick 'tremer'"],
