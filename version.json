@@ -1,6 +1,6 @@
 {
   "version": "1.4.3",
-  "notes": "v1.4.3: anti-deadzone até 100%",
+  "notes": "Página: explicação (ⓘ) em cada definição",
   "files": {
     "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",

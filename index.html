@@ -35,6 +35,10 @@
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px 22px; }
   .ctl label { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
   .ctl label b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ibtn { cursor: pointer; color: var(--accent2); margin-left: 6px; margin-right: auto; font-size: 13px; user-select: none; }
+  .ibtn:hover { color: var(--accent); }
+  .info { display: none; font-size: 12.5px; line-height: 1.5; color: var(--text); background: #1a2233; border: 1px solid #2c3a55; border-radius: 8px; padding: 8px 10px; margin-top: 6px; }
+  .info.show { display: block; }
   .ctl small { display: block; color: var(--muted); font-size: 12px; margin-top: 3px; }
   input[type=range] { width: 100%; accent-color: var(--accent); }
   select { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; font: inherit; width: 100%; }
@@ -258,6 +262,39 @@ const KEY_FIELDS = [
   ["walk_pct", "Inclinação a andar devagar", 10, 100, 1, v => v + "%", "Com o modificador 'Andar devagar'"],
   ["trigger_val", "Força dos gatilhos", 1, 255, 1, v => Math.round(v/2.55) + "%", ""],
 ];
+// Explicações (botão ⓘ ao lado de cada definição)
+const INFO = {
+  sens_x: "Quanto o stick inclina na horizontal para a mesma velocidade do rato. Com 1.00, o stick chega ao máximo quando mexes o rato a cerca de 8 contagens por milissegundo (depende do DPI do rato). Se a câmara roda devagar demais, sobe; se roda depressa demais, desce.",
+  sens_y: "O mesmo que a Sensibilidade X, mas para cima/baixo. Muitos jogadores usam um valor um pouco mais baixo que o X. Liga \"Ligar X e Y\" para mexerem juntos.",
+  ads_sens: "Multiplica a sensibilidade enquanto o botão de mirar (LT) está carregado. 100% = igual a quando não estás a mirar. Abaixo de 100% fica mais lento a mirar, o que ajuda na precisão; acima fica mais rápido.",
+  curve: "A forma como o movimento do rato vira inclinação do stick (vê o gráfico por baixo). 1.00 = linear: o dobro do movimento dá o dobro do stick. Abaixo de 1.00 = movimentos pequenos já dão bastante stick (reage mais depressa, como o \"Curve effect\" do Geekvice). Acima de 1.00 = movimentos pequenos dão pouco stick (mais precisão) e só os rápidos chegam ao máximo.",
+  anti_deadzone: "Os jogos ignoram inclinações pequenas do stick (a \"deadzone\" do jogo). Este valor faz o stick saltar logo para fora dessa zona, para que o mínimo movimento do rato já mexa a câmara. Afina assim: começa em 0, mexe o rato muito devagar no jogo e sobe até a câmara começar a reagir. Se passares do ponto, os movimentos pequenos ficam aos saltos. O círculo tracejado na pré-visualização mostra este valor.",
+  max_out: "O máximo que o stick pode inclinar. Com 100% o rato pode levar o stick até ao fim (rotação máxima do jogo). Baixa só se quiseres limitar a velocidade máxima de rotação.",
+  smoothing: "Mistura cada leitura do rato com as anteriores. Mais suavização = movimento mais redondo, mas com algum atraso. Valores entre 0% e 30% costumam ser o melhor equilíbrio.",
+  window_ms: "O rato envia o movimento aos bocadinhos; o KMPad faz a média dos últimos X milissegundos para saber a velocidade. Janela maior = stick mais estável, mas demora mais a parar quando paras o rato. Entre 4 e 12 ms é o normal.",
+  mouse_deadzone: "Velocidades do rato abaixo deste valor são ignoradas, para pequenos tremores da mão ou do sensor não mexerem a mira. 0 = desligado.",
+  shape: "Circular: o movimento é tratado como um todo, por isso as diagonais saem naturais (recomendado). Quadrada: cada eixo é tratado à parte; pode ser melhor em jogos com deadzone quadrada.",
+  mouse_stick: "Qual dos sticks o rato controla. Normalmente o direito (câmara/mira).",
+  invert_y: "Troca cima e baixo do rato.",
+  linkXY: "Quando ligado, mexer a Sensibilidade X muda também a Y para o mesmo valor.",
+  key_stick_pct: "Quanto o stick inclina quando carregas nas teclas de movimento (WASD). 100% = andar/correr à velocidade máxima.",
+  walk_pct: "Inclinação do stick enquanto seguras a tecla \"Andar devagar\" (no mapeamento). Útil para andar sem fazer barulho.",
+  trigger_val: "Quanto os gatilhos LT/RT ficam carregados quando carregas na tecla. 100% = carregados até ao fim. Valores mais baixos servem, por exemplo, para acelerar só em parte em jogos de condução.",
+  socd: "O que acontece quando carregas duas teclas opostas ao mesmo tempo (A e D, ou W e S). \"A última ganha\": vai para o lado da última tecla que carregaste (bom para mudanças de direção rápidas). \"Neutro\": fica parado.",
+  diag_norm: "Normalizadas: andar na diagonal (W+D) tem a mesma velocidade que andar em frente, como num stick real. Máximas: a diagonal fica mais rápida.",
+};
+function addInfo(d, key) {
+  if (!INFO[key]) return;
+  const lbl = d.querySelector("label");
+  const btn = document.createElement("span");
+  btn.className = "ibtn"; btn.textContent = "ⓘ"; btn.title = "Explicação";
+  lbl.insertBefore(btn, lbl.querySelector("b"));
+  const p = document.createElement("div");
+  p.className = "info"; p.textContent = INFO[key];
+  d.appendChild(p);
+  btn.onclick = e => { e.preventDefault(); p.classList.toggle("show"); };
+}
+
 const KEY_SELECTS = [
   ["socd", "Teclas opostas (A+D)", [[0,"A última ganha"],[1,"Neutro (pára)"]]],
   ["diag_norm", "Diagonais", [[1,"Normalizadas (círculo)"],[0,"Máximas (quadrado)"]]],
@@ -438,6 +475,7 @@ function sliderCtl(f) {
   const d = document.createElement("div");
   d.className = "ctl";
   d.innerHTML = `<label>${label}<b></b></label><input type="range" data-key="${key}" min="${min}" max="${max}" step="${step}">${help ? `<small>${help}</small>` : ""}`;
+  addInfo(d, key);
   const r = d.querySelector("input"), b = d.querySelector("b");
   r.value = p[key] ?? min;
   b.textContent = fmt(Number(r.value));
@@ -459,6 +497,7 @@ function selectCtl(s) {
   const d = document.createElement("div");
   d.className = "ctl";
   d.innerHTML = `<label>${label}</label><select>${opts.map(o => `<option value="${o[0]}">${o[1]}</option>`).join("")}</select>`;
+  addInfo(d, key);
   const sel = d.querySelector("select");
   sel.value = cfg.profiles[cur][key] ?? opts[0][0];
   sel.onchange = () => setVal(key, Number(sel.value));
@@ -469,6 +508,7 @@ function checkCtl(key, label) {
   const d = document.createElement("div");
   d.className = "ctl";
   d.innerHTML = `<label>&nbsp;</label><label class="check" style="justify-content:flex-start"><input type="checkbox"> ${label}</label>`;
+  addInfo(d, key);
   const c = d.querySelector("input");
   c.checked = !!cfg.profiles[cur][key];
   c.onchange = () => setVal(key, c.checked ? 1 : 0);
@@ -496,6 +536,7 @@ function render() {
   const link = document.createElement("div");
   link.className = "ctl";
   link.innerHTML = `<label>&nbsp;</label><label class="check" style="justify-content:flex-start"><input type="checkbox" id="linkXY"> Ligar X e Y</label>`;
+  addInfo(link, "linkXY");
   mc.appendChild(link);
   $("linkXY").checked = linkState;
 
