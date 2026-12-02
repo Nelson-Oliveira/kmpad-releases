@@ -1,6 +1,6 @@
 {
   "version": "1.5.0",
-  "notes": "Página: perfil escolhido ocupa a largura e tem o menu ⋯ lá dentro",
+  "notes": "Add files via upload",
   "files": {
     "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",
