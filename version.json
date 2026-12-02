@@ -1,6 +1,6 @@
 {
-  "version": "1.5.2",
-  "notes": "v1.5.2: modo pulso no toque temporizado (ex.: deslizar sem mergulhar no CoD)",
+  "version": "1.5.5",
+  "notes": "Update config.h",
   "files": {
     "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",
