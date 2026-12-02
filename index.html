@@ -34,10 +34,15 @@
   .tab { text-align: center; }
   .sect { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--accent2); margin: 26px 2px 10px; font-weight: 600; }
   .sect span { text-transform: none; letter-spacing: 0; color: var(--muted); font-weight: 400; margin-left: 8px; }
-  .profbar { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 14px; }
-  .profbar .tabs { margin-bottom: 0; flex: 1; }
+  .profbar { margin-bottom: 14px; }
+  .profbar .tabs { margin-bottom: 0; flex-wrap: nowrap; overflow: visible; }
+  .profbar .tab { flex: none; }
+  .profbar .tab.sel { flex: 1; min-width: 200px; display: flex; align-items: center; justify-content: space-between; text-align: left; padding: 8px 10px 8px 18px; background: #14261f; }
+  .profbar .tab.sel .tstate { justify-content: flex-start; }
+  .profbar .tab.add { color: var(--muted); }
   .pmenu-wrap { position: relative; }
-  #btnPMenu { font-size: 18px; line-height: 1; padding: 10px 14px; }
+  #btnPMenu { font-size: 18px; line-height: 1; padding: 8px 12px; background: transparent; border-color: transparent; }
+  #btnPMenu:hover { border-color: var(--line); background: var(--panel2); }
   .pmenu { display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; min-width: 230px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
   .pmenu.open { display: block; }
   .pmenu button { display: block; width: 100%; text-align: left; border: none; background: transparent; padding: 8px 10px; border-radius: 6px; }
@@ -119,7 +124,7 @@
   <h1>KM<span>Pad</span></h1>
   <div class="status"><div class="dot" id="dot"></div><span id="status">Desligado</span></div>
   <div class="spacer"></div>
-  <span style="color:var(--muted);font-size:12px" title="Versão desta página">página v1.5.0 · 11859f9</span>
+  <span style="color:var(--muted);font-size:12px" title="Versão desta página">página v1.5.0 · 29f5217</span>
   <button id="btnConnect" class="primary">Ligar ao KMPad</button>
   <button id="btnSave" disabled>Gravar</button>
   <button id="btnGame" disabled>Voltar ao modo jogo</button>
@@ -137,7 +142,7 @@
     <div class="sect">Perfis <span>cada perfil tem as suas próprias definições — um por jogo, por exemplo</span></div>
     <div class="profbar">
       <div class="tabs" id="tabs"></div>
-      <div class="pmenu-wrap">
+      <div class="pmenu-wrap" id="pmenuWrap">
         <button id="btnPMenu" title="Opções do perfil">⋯</button>
         <div class="pmenu" id="pmenu">
           <button id="btnRename">Mudar nome</button>
@@ -379,6 +384,8 @@ let loaded = false, expectReconnect = false;
 let bindTarget = null, bindValue = 0;
 
 const $ = id => document.getElementById(id);
+// o menu do perfil sai do DOM quando os separadores são redesenhados: guardar referências
+const PMW = document.getElementById("pmenuWrap"), PM = document.getElementById("pmenu");
 function log(s) { const l = $("log"); l.textContent += s + "\n"; l.scrollTop = l.scrollHeight; }
 
 // ---------------------------------------------------------------- série
@@ -578,8 +585,9 @@ function render() {
   for (let i = 0; i < NPROF; i++) {
     const t = document.createElement("div");
     t.className = "tab" + (i === cur ? " sel" : "");
-    t.innerHTML = `<span class="tname">${esc(cfg.profiles[i].name || "Perfil " + (i + 1))}</span>${i === cur ? '<span class="pen" title="Mudar o nome">✎</span>' : ""}
-      <div class="tstate">${i === cfg.active ? '<span class="act">● ativo</span>' : '<button class="tact" title="Passar a usar este perfil">Ativar</button>'}</div>`;
+    t.innerHTML = `<div class="tmain"><span class="tname">${esc(cfg.profiles[i].name || "Perfil " + (i + 1))}</span>${i === cur ? '<span class="pen" title="Mudar o nome">✎</span>' : ""}
+      <div class="tstate">${i === cfg.active ? '<span class="act">● ativo</span>' : '<button class="tact" title="Passar a usar este perfil">Ativar</button>'}</div></div>`;
+    if (i === cur) t.appendChild(PMW);      // o menu "⋯" vive dentro do perfil escolhido
     const ab = t.querySelector(".tact");
     if (ab) ab.onclick = e => { e.stopPropagation(); activateProfile(i); };
     t.title = `Ctrl direito + F${i + 1}` + (i === cur ? " · clica no nome ou no ✎ para o mudar" : "");
@@ -589,7 +597,7 @@ function render() {
   }
   if (NPROF < MAXPROF) {
     const add = document.createElement("div");
-    add.className = "tab"; add.textContent = "+ Novo perfil"; add.title = "Criar um perfil novo com os valores de fábrica";
+    add.className = "tab add"; add.textContent = "+"; add.style.fontSize = "18px"; add.title = "Criar um perfil novo com os valores de fábrica";
     add.onclick = () => addProfile(-1);
     tabs.appendChild(add);
   }
@@ -919,9 +927,10 @@ function copyProfileTo(to) {
   render();
 }
 // menu "⋯" do perfil
-function closeMenu() { $("pmenu").classList.remove("open"); }
-$("btnPMenu").onclick = e => { e.stopPropagation(); $("pmenu").classList.toggle("open"); };
-$("pmenu").onclick = e => { if (e.target.tagName === "BUTTON" && !(e.target.parentElement && e.target.parentElement.classList.contains("msub"))) closeMenu(); };
+function closeMenu() { PM.classList.remove("open"); }
+PMW.addEventListener("click", e => e.stopPropagation());   // não ativar a edição do nome
+$("btnPMenu").onclick = e => { e.stopPropagation(); PM.classList.toggle("open"); };
+PM.onclick = e => { if (e.target.tagName === "BUTTON" && !(e.target.parentElement && e.target.parentElement.classList.contains("msub"))) closeMenu(); };
 document.addEventListener("click", e => { if (!e.target.closest(".pmenu-wrap")) closeMenu(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
 $("btnReset").onclick = () => {
@@ -939,7 +948,7 @@ function renameProfile(i) {
   // edição no próprio separador
   if (cur !== i) { cur = i; render(); }
   const tab = $("tabs").children[i];
-  if (!tab || tab.querySelector("input")) return;
+  if (!tab || tab.querySelector(".tedit")) return;
   const old = cfg.profiles[i].name || "";
   tab.onclick = null;
   tab.innerHTML = `<input class="tedit" maxlength="15" value="${esc(old)}">`;
