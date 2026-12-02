@@ -1,6 +1,6 @@
 {
   "version": "1.5.1",
-  "notes": "Update config.h",
+  "notes": "Delete src/modules/ads_precision.c",
   "files": {
     "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",
