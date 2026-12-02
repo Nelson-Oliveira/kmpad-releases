@@ -31,6 +31,11 @@
   .tabs { display: flex; gap: 6px; margin-bottom: 18px; flex-wrap: wrap; align-items: center; }
   .tab { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; }
   .tab.sel { border-color: var(--accent); color: var(--accent); }
+  .tab { text-align: center; }
+  .tstate { margin-top: 4px; font-size: 11px; line-height: 1; min-height: 18px; display: flex; justify-content: center; align-items: center; }
+  .tab .tstate .act { margin-left: 0; }
+  .tact { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: transparent; color: var(--muted); border: 1px solid var(--line); }
+  .tact:hover { color: var(--accent); border-color: var(--accent); }
   .tab .pen { margin-left: 8px; color: var(--muted); }
   .tab .pen:hover { color: var(--accent); }
   .tedit { background: var(--panel2); color: var(--text); border: 1px solid var(--accent); border-radius: 6px; padding: 2px 6px; font: inherit; width: 150px; }
@@ -98,7 +103,7 @@
   <h1>KM<span>Pad</span></h1>
   <div class="status"><div class="dot" id="dot"></div><span id="status">Desligado</span></div>
   <div class="spacer"></div>
-  <span style="color:var(--muted);font-size:12px" title="Versão desta página">página v1.5.0 · 880776f</span>
+  <span style="color:var(--muted);font-size:12px" title="Versão desta página">página v1.5.0 · 648ed04</span>
   <button id="btnConnect" class="primary">Ligar ao KMPad</button>
   <button id="btnSave" disabled>Gravar</button>
   <button id="btnGame" disabled>Voltar ao modo jogo</button>
@@ -540,7 +545,10 @@ function render() {
   for (let i = 0; i < NPROF; i++) {
     const t = document.createElement("div");
     t.className = "tab" + (i === cur ? " sel" : "");
-    t.innerHTML = `<span class="tname">${esc(cfg.profiles[i].name || "Perfil " + (i + 1))}</span>${i === cfg.active ? '<span class="act">● ativo</span>' : ""}${i === cur ? '<span class="pen" title="Mudar o nome">✎</span>' : ""}`;
+    t.innerHTML = `<span class="tname">${esc(cfg.profiles[i].name || "Perfil " + (i + 1))}</span>${i === cur ? '<span class="pen" title="Mudar o nome">✎</span>' : ""}
+      <div class="tstate">${i === cfg.active ? '<span class="act">● ativo</span>' : '<button class="tact" title="Passar a usar este perfil">Ativar</button>'}</div>`;
+    const ab = t.querySelector(".tact");
+    if (ab) ab.onclick = e => { e.stopPropagation(); activateProfile(i); };
     t.title = `Ctrl direito + F${i + 1}` + (i === cur ? " · clica no nome ou no ✎ para o mudar" : "");
     // 1.º clique escolhe o perfil; clicar outra vez (no perfil já escolhido) edita o nome
     t.onclick = () => { if (cur !== i) { cur = i; render(); } else renameProfile(i); };
@@ -862,7 +870,7 @@ $("btnLayout").onclick = () => {
   expectReconnect = true; send("SAVE"); send("REBOOT");
 };
 $("hotkeys").onchange = e => { cfg.hotkeys = e.target.checked ? 1 : 0; send(`SET hotkeys=${cfg.hotkeys}`); };
-$("btnActive").onclick = () => { cfg.active = cur; send(`SET active=${cur}`); render(); };
+$("btnActive").onclick = () => activateProfile(cur);
 $("btnCopy").onclick = () => {
   const to = Number($("copyTo").value);
   if (!confirm(`Copiar as definições de "${cfg.profiles[cur].name}" para "${cfg.profiles[to].name}"?`)) return;
@@ -875,6 +883,12 @@ $("btnReset").onclick = () => {
   send(`DEFAULTS ${cur}`); send("GET");
 };
 // ---------------------------------------------------------------- perfis
+function activateProfile(i) {
+  cfg.active = i;
+  send(`SET active=${i}`);
+  log(`"${cfg.profiles[i].name}" está agora ativo. Carrega em Gravar para continuar ativo depois de desligares a placa.`);
+  render();
+}
 function renameProfile(i) {
   // edição no próprio separador
   if (cur !== i) { cur = i; render(); }
