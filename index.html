@@ -34,10 +34,18 @@
   .tab { text-align: center; }
   .sect { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--accent2); margin: 26px 2px 10px; font-weight: 600; }
   .sect span { text-transform: none; letter-spacing: 0; color: var(--muted); font-weight: 400; margin-left: 8px; }
-  .profbar .tabs { margin-bottom: 12px; }
-  .ptools { align-items: center; padding-top: 12px; border-top: 1px solid var(--line); }
-  .ptools button, .ptools select { padding: 6px 10px; font-size: 13px; }
-  .ptools .sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+  .profbar { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 14px; }
+  .profbar .tabs { margin-bottom: 0; flex: 1; }
+  .pmenu-wrap { position: relative; }
+  #btnPMenu { font-size: 18px; line-height: 1; padding: 10px 14px; }
+  .pmenu { display: none; position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; min-width: 230px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+  .pmenu.open { display: block; }
+  .pmenu button { display: block; width: 100%; text-align: left; border: none; background: transparent; padding: 8px 10px; border-radius: 6px; }
+  .pmenu button:hover:not(:disabled) { background: var(--panel2); }
+  .pmenu hr { border: none; border-top: 1px solid var(--line); margin: 6px 4px; }
+  .msub { position: relative; }
+  .msubl { display: none; position: absolute; right: 100%; top: 0; margin-right: 6px; min-width: 180px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+  .msub:hover .msubl, .msub:focus-within .msubl { display: block; }
   .pheader { color: var(--muted); margin: 0 2px 10px; font-size: 13px; }
   .pheader b { color: var(--text); }
   .tstate { margin-top: 4px; font-size: 11px; line-height: 1; min-height: 18px; display: flex; justify-content: center; align-items: center; }
@@ -111,7 +119,7 @@
   <h1>KM<span>Pad</span></h1>
   <div class="status"><div class="dot" id="dot"></div><span id="status">Desligado</span></div>
   <div class="spacer"></div>
-  <span style="color:var(--muted);font-size:12px" title="Versão desta página">página v1.5.0 · 5c78568</span>
+  <span style="color:var(--muted);font-size:12px" title="Versão desta página">página v1.5.0 · 11859f9</span>
   <button id="btnConnect" class="primary">Ligar ao KMPad</button>
   <button id="btnSave" disabled>Gravar</button>
   <button id="btnGame" disabled>Voltar ao modo jogo</button>
@@ -127,21 +135,22 @@
     <div class="banner" id="updateBox" style="display:none"></div>
     <div class="banner" id="liveNote" style="display:none;background:#0f2a22;border-color:#1f5c48;color:var(--accent)">Modo ao vivo: as alterações aplicam-se logo, mesmo a jogar. Clica em <b>Gravar</b> para as guardar de vez.</div>
     <div class="sect">Perfis <span>cada perfil tem as suas próprias definições — um por jogo, por exemplo</span></div>
-    <div class="card profbar">
+    <div class="profbar">
       <div class="tabs" id="tabs"></div>
-      <div class="row ptools">
-        <button id="btnRename">✎ Mudar nome</button>
-        <button id="btnDup">Duplicar</button>
-        <span class="sep"></span>
-        <select id="copyTo" style="width:auto"></select>
-        <button id="btnCopy">Copiar definições</button>
-        <button id="btnReset">Repor valores de fábrica</button>
-        <span class="sep"></span>
-        <button id="btnExpProf">Exportar perfil</button>
-        <button id="btnImpProf">Importar perfil</button>
-        <input type="file" id="fileImpProf" accept=".json" style="display:none">
-        <span class="spacer"></span>
-        <button id="btnDel" class="danger">Apagar</button>
+      <div class="pmenu-wrap">
+        <button id="btnPMenu" title="Opções do perfil">⋯</button>
+        <div class="pmenu" id="pmenu">
+          <button id="btnRename">Mudar nome</button>
+          <button id="btnDup">Duplicar</button>
+          <div class="msub"><button>◂ Copiar definições para</button><div class="msubl" id="copyList"></div></div>
+          <button id="btnReset">Repor valores de fábrica</button>
+          <hr>
+          <button id="btnExpProf">Exportar perfil</button>
+          <button id="btnImpProf">Importar perfil</button>
+          <input type="file" id="fileImpProf" accept=".json" style="display:none">
+          <hr>
+          <button id="btnDel" class="danger">Apagar perfil</button>
+        </div>
       </div>
     </div>
 
@@ -642,8 +651,15 @@ function render() {
   $("officeKey").textContent = keyName(cfg.office_key || 0);
   $("usbLayout").value = cfg.usb_layout || 0;
   $("bootOffice").checked = !!cfg.boot_office;
-  const ct = $("copyTo");
-  ct.innerHTML = [...Array(NPROF).keys()].filter(i => i !== cur).map(i => `<option value="${i}">para "${esc(cfg.profiles[i].name || "Perfil " + (i + 1))}"</option>`).join("");
+  const cl = $("copyList");
+  cl.innerHTML = "";
+  for (let i = 0; i < NPROF; i++) {
+    if (i === cur) continue;
+    const bt = document.createElement("button");
+    bt.textContent = cfg.profiles[i].name || "Perfil " + (i + 1);
+    bt.onclick = () => { closeMenu(); copyProfileTo(i); };
+    cl.appendChild(bt);
+  }
   $("btnDel").disabled = NPROF <= 1;
   $("pname").textContent = cfg.profiles[cur].name || "Perfil " + (cur + 1);
   $("btnDup").disabled = NPROF >= MAXPROF;
@@ -896,13 +912,18 @@ $("btnLayout").onclick = () => {
   expectReconnect = true; send("SAVE"); send("REBOOT");
 };
 $("hotkeys").onchange = e => { cfg.hotkeys = e.target.checked ? 1 : 0; send(`SET hotkeys=${cfg.hotkeys}`); };
-$("btnCopy").onclick = () => {
-  const to = Number($("copyTo").value);
+function copyProfileTo(to) {
   if (!confirm(`Copiar as definições de "${cfg.profiles[cur].name}" para "${cfg.profiles[to].name}"?`)) return;
   send(`COPY ${cur} ${to}`);
   cfg.profiles[to] = { ...JSON.parse(JSON.stringify(cfg.profiles[cur])), name: cfg.profiles[to].name };
   render();
-};
+}
+// menu "⋯" do perfil
+function closeMenu() { $("pmenu").classList.remove("open"); }
+$("btnPMenu").onclick = e => { e.stopPropagation(); $("pmenu").classList.toggle("open"); };
+$("pmenu").onclick = e => { if (e.target.tagName === "BUTTON" && !(e.target.parentElement && e.target.parentElement.classList.contains("msub"))) closeMenu(); };
+document.addEventListener("click", e => { if (!e.target.closest(".pmenu-wrap")) closeMenu(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") closeMenu(); });
 $("btnReset").onclick = () => {
   if (!confirm(`Repor "${cfg.profiles[cur].name}" com os valores de fábrica? (o nome mantém-se)`)) return;
   send(`DEFAULTS ${cur}`); send("GET");
