@@ -95,7 +95,7 @@
   <h1>KM<span>Pad</span></h1>
   <div class="status"><div class="dot" id="dot"></div><span id="status">Desligado</span></div>
   <div class="spacer"></div>
-  <span style="color:var(--muted);font-size:12px" title="Versão desta página">página v1.4.5 · a659172</span>
+  <span style="color:var(--muted);font-size:12px" title="Versão desta página">página v1.5.0 · b22490a</span>
   <button id="btnConnect" class="primary">Ligar ao KMPad</button>
   <button id="btnSave" disabled>Gravar</button>
   <button id="btnGame" disabled>Voltar ao modo jogo</button>
@@ -162,7 +162,15 @@
 
     <div class="card">
       <h2>Perfis e ficheiros</h2>
-      <p class="hint">No jogo: <b>Ctrl direito + F1…F4</b> muda de perfil (se os atalhos estiverem ligados).</p>
+      <p class="hint">Até 8 perfis (um por jogo, por exemplo). No jogo: <b>Ctrl direito + F1…F8</b> muda de perfil (se os atalhos estiverem ligados). Duplo clique no separador para mudar o nome.</p>
+      <div class="row" style="margin-bottom:12px">
+        <button id="btnRename">Mudar nome</button>
+        <button id="btnDup">Duplicar</button>
+        <button id="btnExpProf">Exportar perfil</button>
+        <button id="btnImpProf">Importar perfil</button>
+        <input type="file" id="fileImpProf" accept=".json" style="display:none">
+        <button id="btnDel" class="danger">Apagar perfil</button>
+      </div>
       <div class="row" style="align-items:center">
         <label class="check"><input type="checkbox" id="hotkeys"> Atalhos de teclado ativos</label>
         <span class="spacer"></span>
@@ -172,8 +180,8 @@
         <button id="btnReset" class="danger">Repor perfil</button>
       </div>
       <div class="row" style="margin-top:12px">
-        <button id="btnExport">Exportar JSON</button>
-        <button id="btnImport">Importar JSON</button>
+        <button id="btnExport">Exportar tudo</button>
+        <button id="btnImport">Importar tudo</button>
         <input type="file" id="fileImport" accept=".json" style="display:none">
         <button id="btnBoot" class="danger">Modo de atualização de firmware</button>
         <button id="btnDev">Diagnóstico USB</button>
@@ -221,7 +229,8 @@
 <script>
 "use strict";
 // ---------------------------------------------------------------- dados
-const NPROF = 4;
+const MAXPROF = 8;
+let NPROF = 4;            // perfis em uso (vem da placa: G count)
 const KMPAD_VIDS = [0x2E8A, 0x1209];
 const RELEASES = (location.hostname.endsWith("github.io") ? "./" : "https://nelson-oliveira.github.io/kmpad-releases/");
 const dev = { version: "", mode: "", board: "" };
@@ -323,7 +332,7 @@ const keyName = c => c ? (KEYNAMES[c] || ("0x" + c.toString(16).toUpperCase())) 
 
 // ---------------------------------------------------------------- estado
 const cfg = { active: 0, hotkeys: 1, profiles: [] };
-for (let i = 0; i < NPROF; i++) cfg.profiles.push({ map: {} });
+for (let i = 0; i < MAXPROF; i++) cfg.profiles.push({ map: {} });
 let cur = 0;               // perfil em edição
 let port = null, writer = null, reader = null, writeChain = Promise.resolve();
 let loaded = false, expectReconnect = false;
@@ -415,6 +424,7 @@ function handleLine(line) {
     const [k, v] = line.slice(2).split("=");
     if (k === "active") cfg.active = Number(v);
     else if (k === "hotkeys") cfg.hotkeys = Number(v);
+    else if (k === "count") { NPROF = Number(v); cfg.count = NPROF; if (cur >= NPROF) cur = 0; }
     else if (k === "usb_layout") cfg.usb_layout = Number(v);
     else if (k === "office_key") cfg.office_key = Number(v);
     else if (k === "boot_office") cfg.boot_office = Number(v);
@@ -422,7 +432,8 @@ function handleLine(line) {
       const m = /^p(\d)\.(.+)$/.exec(k);
       if (!m) return;
       const p = cfg.profiles[Number(m[1])];
-      if (m[2].startsWith("map.")) p.map[m[2].slice(4)] = v.split(",").map(Number);
+      if (m[2] === "name") p.name = line.slice(line.indexOf("=") + 1);
+      else if (m[2].startsWith("map.")) p.map[m[2].slice(4)] = v.split(",").map(Number);
       else if (m[2].startsWith("hold.")) { p.hold = p.hold || {}; p.hold[m[2].slice(5)] = v.split(",").map(Number); }
       else if (m[2].startsWith("combo.")) { p.combos = p.combos || []; p.combos[Number(m[2].slice(6))] = v.split(",").map(Number); }
       else if (m[2].startsWith("mod.")) {
@@ -517,6 +528,7 @@ function checkCtl(key, label) {
   return d;
 }
 
+const esc = t => String(t ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 let linkState = true;
 function render() {
   // separadores
@@ -525,9 +537,17 @@ function render() {
   for (let i = 0; i < NPROF; i++) {
     const t = document.createElement("div");
     t.className = "tab" + (i === cur ? " sel" : "");
-    t.innerHTML = `Perfil ${i + 1}${i === cfg.active ? '<span class="act">● ativo</span>' : ""}`;
+    t.innerHTML = `${esc(cfg.profiles[i].name || "Perfil " + (i + 1))}${i === cfg.active ? '<span class="act">● ativo</span>' : ""}`;
+    t.title = `Ctrl direito + F${i + 1} · duplo clique para mudar o nome`;
     t.onclick = () => { cur = i; render(); };
+    t.ondblclick = () => renameProfile(i);
     tabs.appendChild(t);
+  }
+  if (NPROF < MAXPROF) {
+    const add = document.createElement("div");
+    add.className = "tab"; add.textContent = "+ Novo perfil"; add.title = "Criar um perfil novo com os valores de fábrica";
+    add.onclick = () => addProfile(-1);
+    tabs.appendChild(add);
   }
   if ($("linkXY")) linkState = $("linkXY").checked;
 
@@ -588,7 +608,9 @@ function render() {
   $("usbLayout").value = cfg.usb_layout || 0;
   $("bootOffice").checked = !!cfg.boot_office;
   const ct = $("copyTo");
-  ct.innerHTML = [...Array(NPROF).keys()].filter(i => i !== cur).map(i => `<option value="${i}">para o perfil ${i + 1}</option>`).join("");
+  ct.innerHTML = [...Array(NPROF).keys()].filter(i => i !== cur).map(i => `<option value="${i}">para "${esc(cfg.profiles[i].name || "Perfil " + (i + 1))}"</option>`).join("");
+  $("btnDel").disabled = NPROF <= 1;
+  $("btnDup").disabled = NPROF >= MAXPROF;
   drawCurve();
 }
 
@@ -840,21 +862,82 @@ $("hotkeys").onchange = e => { cfg.hotkeys = e.target.checked ? 1 : 0; send(`SET
 $("btnActive").onclick = () => { cfg.active = cur; send(`SET active=${cur}`); render(); };
 $("btnCopy").onclick = () => {
   const to = Number($("copyTo").value);
-  if (!confirm(`Copiar o perfil ${cur + 1} para o perfil ${to + 1}?`)) return;
+  if (!confirm(`Copiar as definições de "${cfg.profiles[cur].name}" para "${cfg.profiles[to].name}"?`)) return;
   send(`COPY ${cur} ${to}`);
-  cfg.profiles[to] = JSON.parse(JSON.stringify(cfg.profiles[cur]));
+  cfg.profiles[to] = { ...JSON.parse(JSON.stringify(cfg.profiles[cur])), name: cfg.profiles[to].name };
   render();
 };
 $("btnReset").onclick = () => {
-  if (!confirm(`Repor o perfil ${cur + 1} com os valores de fábrica?`)) return;
+  if (!confirm(`Repor "${cfg.profiles[cur].name}" com os valores de fábrica? (o nome mantém-se)`)) return;
   send(`DEFAULTS ${cur}`); send("GET");
 };
-$("btnExport").onclick = () => {
-  const blob = new Blob([JSON.stringify(cfg, null, 2)], { type: "application/json" });
+// ---------------------------------------------------------------- perfis
+function renameProfile(i) {
+  const n = prompt("Nome do perfil (até 15 letras):", cfg.profiles[i].name || "");
+  if (n === null) return;
+  const name = n.replace(/[|=\r\n]/g, " ").trim();
+  if (!name) return;
+  cfg.profiles[i].name = name;
+  send(`SET p${i}.name=${name}`);
+  send("GET");
+}
+function addProfile(src) {
+  if (NPROF >= MAXPROF) return;
+  cur = NPROF;
+  send(src >= 0 ? `ADDPROF ${src}` : "ADDPROF");
+  if (src >= 0) send(`SET p${NPROF}.name=${[...(cfg.profiles[src].name || "Perfil")].slice(0, 10).join("")} cópia`);
+  send("GET");
+}
+function profileLines(i, p) {
+  const out = [];
+  for (const [k, v] of Object.entries(p)) {
+    if (k === "name") { if (v) out.push(`SET p${i}.name=${String(v).replace(/[|=\r\n]/g, " ")}`); }
+    else if (k === "map") for (const [o, m] of Object.entries(v)) out.push(`SET p${i}.map.${o}=${m[0] | 0},${m[1] | 0}`);
+    else if (k === "hold") for (const [o, h] of Object.entries(v)) out.push(`SET p${i}.hold.${o}=${h[0] | 0},${h[1] | 0}`);
+    else if (k === "combos") v.forEach((cb, j) => cb && out.push(`SET p${i}.combo.${j}=${cb.map(x => x | 0).join(",")}`));
+    else if (k === "mods") for (const [id, prm] of Object.entries(v)) for (const [pk, pv] of Object.entries(prm)) out.push(`SET p${i}.mod.${id}.${pk}=${pv | 0}`);
+    else if (typeof v === "number") out.push(`SET p${i}.${k}=${v | 0}`);
+  }
+  return out;
+}
+function download(obj, name) {
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "kmpad-config.json";
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(obj, null, 2)], { type: "application/json" }));
+  a.download = name;
   a.click();
+}
+$("btnRename").onclick = () => renameProfile(cur);
+$("btnDup").onclick = () => addProfile(cur);
+$("btnDel").onclick = () => {
+  if (NPROF <= 1) return;
+  if (!confirm(`Apagar o perfil "${cfg.profiles[cur].name}"? Não dá para desfazer (a não ser que não carregues em Gravar).`)) return;
+  send(`DELPROF ${cur}`);
+  cur = 0;
+  send("GET");
+};
+$("btnExpProf").onclick = () => {
+  const p = cfg.profiles[cur];
+  download({ kmpad_profile: 1, ...p }, `kmpad-perfil-${(p.name || "perfil").replace(/[^\w\-]+/g, "_")}.json`);
+};
+$("btnImpProf").onclick = () => $("fileImpProf").click();
+$("fileImpProf").onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    let j = JSON.parse(await f.text());
+    if (Array.isArray(j.profiles)) j = j.profiles[0];       // aceita também um ficheiro "tudo" (usa o 1.º perfil)
+    if (!j || typeof j !== "object" || !j.map) throw new Error("não é um perfil do KMPad");
+    if (!confirm(`Substituir o perfil "${cfg.profiles[cur].name}" pelo do ficheiro${j.name ? ` ("${j.name}")` : ""}?`)) return;
+    send(`DEFAULTS ${cur}`);
+    profileLines(cur, j).forEach(send);
+    send("GET");
+    log("Perfil importado. Carrega em 'Gravar' para o guardar no KMPad.");
+  } catch (err) { log("Erro a importar: " + err.message); }
+  e.target.value = "";
+};
+
+$("btnExport").onclick = () => {
+  download({ ...cfg, count: NPROF, profiles: cfg.profiles.slice(0, NPROF) }, "kmpad-config.json");
 };
 $("btnImport").onclick = () => $("fileImport").click();
 $("fileImport").onchange = async e => {
@@ -865,15 +948,10 @@ $("fileImport").onchange = async e => {
     if (!Array.isArray(j.profiles)) throw new Error("ficheiro inválido");
     send(`SET hotkeys=${j.hotkeys ? 1 : 0}`);
     send(`SET active=${Number(j.active) || 0}`);
-    j.profiles.slice(0, NPROF).forEach((p, i) => {
-      for (const [k, v] of Object.entries(p)) {
-        if (k === "map") for (const [o, m] of Object.entries(v)) send(`SET p${i}.map.${o}=${m[0] | 0},${m[1] | 0}`);
-        else if (k === "hold") for (const [o, h] of Object.entries(v)) send(`SET p${i}.hold.${o}=${h[0] | 0},${h[1] | 0}`);
-        else if (k === "combos") v.forEach((cb, j) => cb && send(`SET p${i}.combo.${j}=${cb.map(x => x | 0).join(",")}`));
-        else if (k === "mods") for (const [id, prm] of Object.entries(v)) for (const [pk, pv] of Object.entries(prm)) send(`SET p${i}.mod.${id}.${pk}=${pv | 0}`);
-        else send(`SET p${i}.${k}=${v | 0}`);
-      }
-    });
+    const n = Math.min(MAXPROF, j.count || j.profiles.filter(p => p && p.map && Object.keys(p.map).length).length || 4);
+    for (let i = NPROF; i < n; i++) send("ADDPROF");
+    for (let i = NPROF; i > n; i--) send(`DELPROF ${i - 1}`);
+    j.profiles.slice(0, n).forEach((p, i) => profileLines(i, p).forEach(send));
     send("GET");
     log("Importado. Carrega em 'Gravar' para guardar no KMPad.");
   } catch (err) { log("Erro a importar: " + err.message); }

@@ -1,9 +1,9 @@
 {
-  "version": "1.4.5",
-  "notes": "v1.4.5: contar teclados/ratos físicos em vez de interfaces",
+  "version": "1.5.0",
+  "notes": "v1.5.0: até 8 perfis com nome; novo, duplicar, apagar, exportar/importar perfil",
   "files": {
+    "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",
-    "waveshare_rp2040_zero": "firmware/kmpad-waveshare_rp2040_zero.uf2",
-    "pico2": "firmware/kmpad-pico2.uf2"
+    "waveshare_rp2040_zero": "firmware/kmpad-waveshare_rp2040_zero.uf2"
   }
 }
