@@ -1,9 +1,9 @@
 {
-  "version": "1.4.4",
-  "notes": "Página: mostra a versão da página; sliders nunca cortam valores da placa",
+  "version": "1.4.5",
+  "notes": "v1.4.5: contar teclados/ratos físicos em vez de interfaces",
   "files": {
-    "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",
-    "waveshare_rp2040_zero": "firmware/kmpad-waveshare_rp2040_zero.uf2"
+    "waveshare_rp2040_zero": "firmware/kmpad-waveshare_rp2040_zero.uf2",
+    "pico2": "firmware/kmpad-pico2.uf2"
   }
 }
