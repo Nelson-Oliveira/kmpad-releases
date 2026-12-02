@@ -1,6 +1,6 @@
 {
-  "version": "1.5.5",
-  "notes": "Implement jitter aim module with configurable settings",
+  "version": "1.5.6",
+  "notes": "Bump KMPAD_VERSION from 1.5.5 to 1.5.6",
   "files": {
     "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",
