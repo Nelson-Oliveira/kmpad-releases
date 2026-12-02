@@ -1,6 +1,6 @@
 {
-  "version": "1.4.3",
-  "notes": "Página: explicação (ⓘ) em cada definição",
+  "version": "1.4.4",
+  "notes": "v1.4.4: registo sem as mensagens repetidas do Windows (Get Report)",
   "files": {
     "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",
