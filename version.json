@@ -1,6 +1,6 @@
 {
   "version": "1.5.0",
-  "notes": "Página: botão Ativar em cada separador de perfil",
+  "notes": "Página reorganizada: barra de perfis, secção KMPad, cópia de segurança e placa/firmware",
   "files": {
     "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",

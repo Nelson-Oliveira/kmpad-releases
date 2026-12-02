@@ -32,6 +32,14 @@
   .tab { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; }
   .tab.sel { border-color: var(--accent); color: var(--accent); }
   .tab { text-align: center; }
+  .sect { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--accent2); margin: 26px 2px 10px; font-weight: 600; }
+  .sect span { text-transform: none; letter-spacing: 0; color: var(--muted); font-weight: 400; margin-left: 8px; }
+  .profbar .tabs { margin-bottom: 12px; }
+  .ptools { align-items: center; padding-top: 12px; border-top: 1px solid var(--line); }
+  .ptools button, .ptools select { padding: 6px 10px; font-size: 13px; }
+  .ptools .sep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
+  .pheader { color: var(--muted); margin: 0 2px 10px; font-size: 13px; }
+  .pheader b { color: var(--text); }
   .tstate { margin-top: 4px; font-size: 11px; line-height: 1; min-height: 18px; display: flex; justify-content: center; align-items: center; }
   .tab .tstate .act { margin-left: 0; }
   .tact { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: transparent; color: var(--muted); border: 1px solid var(--line); }
@@ -103,7 +111,7 @@
   <h1>KM<span>Pad</span></h1>
   <div class="status"><div class="dot" id="dot"></div><span id="status">Desligado</span></div>
   <div class="spacer"></div>
-  <span style="color:var(--muted);font-size:12px" title="Versão desta página">página v1.5.0 · 648ed04</span>
+  <span style="color:var(--muted);font-size:12px" title="Versão desta página">página v1.5.0 · 5c78568</span>
   <button id="btnConnect" class="primary">Ligar ao KMPad</button>
   <button id="btnSave" disabled>Gravar</button>
   <button id="btnGame" disabled>Voltar ao modo jogo</button>
@@ -118,22 +126,26 @@
   <div>
     <div class="banner" id="updateBox" style="display:none"></div>
     <div class="banner" id="liveNote" style="display:none;background:#0f2a22;border-color:#1f5c48;color:var(--accent)">Modo ao vivo: as alterações aplicam-se logo, mesmo a jogar. Clica em <b>Gravar</b> para as guardar de vez.</div>
-    <div class="card">
-      <h2>Geral</h2>
-      <p class="hint">Definições do KMPad (iguais em todos os perfis).</p>
-      <div class="grid">
-        <div class="ctl"><label>Tecla do modo escritório</label><button class="slot" id="officeKey">—</button>
-          <small>Alterna entre comando e teclado/rato normais (como o "office mode" do AX200)</small></div>
-        <div class="ctl"><label>&nbsp;</label><label class="check" style="justify-content:flex-start"><input type="checkbox" id="bootOffice"> Arrancar em modo escritório</label>
-          <small>Ao ligar ou reiniciar, o KMPad começa como teclado/rato normais. Carrega na tecla do modo escritório para passar a comando.</small></div>
-        <div class="ctl"><label>Ligação USB</label>
-          <select id="usbLayout"><option value="0">Completa — ao vivo + escritório instantâneo (recomendado)</option><option value="1">Clássica — só comando X360 (compatibilidade)</option></select>
-          <small>Muda depois de reiniciar. Usa a clássica se o Windows não reconhecer o comando.</small></div>
-        <div class="ctl"><label>&nbsp;</label><button id="btnLayout">Aplicar e reiniciar</button></div>
+    <div class="sect">Perfis <span>cada perfil tem as suas próprias definições — um por jogo, por exemplo</span></div>
+    <div class="card profbar">
+      <div class="tabs" id="tabs"></div>
+      <div class="row ptools">
+        <button id="btnRename">✎ Mudar nome</button>
+        <button id="btnDup">Duplicar</button>
+        <span class="sep"></span>
+        <select id="copyTo" style="width:auto"></select>
+        <button id="btnCopy">Copiar definições</button>
+        <button id="btnReset">Repor valores de fábrica</button>
+        <span class="sep"></span>
+        <button id="btnExpProf">Exportar perfil</button>
+        <button id="btnImpProf">Importar perfil</button>
+        <input type="file" id="fileImpProf" accept=".json" style="display:none">
+        <span class="spacer"></span>
+        <button id="btnDel" class="danger">Apagar</button>
       </div>
     </div>
-    <div class="tabs" id="tabs"></div>
 
+    <div class="pheader">Definições de <b id="pname">Perfil 1</b></div>
     <div class="card">
       <h2>Rato → stick</h2>
       <p class="hint">Como o movimento do rato vira inclinação do stick. Afina com o gráfico e com a pré-visualização ao vivo.</p>
@@ -168,32 +180,43 @@
       <div id="mods"></div>
     </div>
 
+    <div class="sect">KMPad <span>definições iguais em todos os perfis</span></div>
     <div class="card">
-      <h2>Perfis e ficheiros</h2>
-      <p class="hint">Até 8 perfis (um por jogo, por exemplo). No jogo: <b>Ctrl direito + F1…F8</b> muda de perfil (se os atalhos estiverem ligados). Para mudar o nome, clica no separador do perfil escolhido (✎).</p>
-      <div class="row" style="margin-bottom:12px">
-        <button id="btnRename">Mudar nome</button>
-        <button id="btnDup">Duplicar</button>
-        <button id="btnExpProf">Exportar perfil</button>
-        <button id="btnImpProf">Importar perfil</button>
-        <input type="file" id="fileImpProf" accept=".json" style="display:none">
-        <button id="btnDel" class="danger">Apagar perfil</button>
+      <h2>Geral</h2>
+      <p class="hint">Modos, ligação ao PC e atalhos.</p>
+      <div class="grid">
+        <div class="ctl"><label>Tecla do modo escritório</label><button class="slot" id="officeKey">—</button>
+          <small>Alterna entre comando e teclado/rato normais (como o "office mode" do AX200)</small></div>
+        <div class="ctl"><label>&nbsp;</label><label class="check" style="justify-content:flex-start"><input type="checkbox" id="bootOffice"> Arrancar em modo escritório</label>
+          <small>Ao ligar ou reiniciar, o KMPad começa como teclado/rato normais. Carrega na tecla do modo escritório para passar a comando.</small></div>
+        <div class="ctl"><label>Ligação USB</label>
+          <select id="usbLayout"><option value="0">Completa — ao vivo + escritório instantâneo (recomendado)</option><option value="1">Clássica — só comando X360 (compatibilidade)</option></select>
+          <small>Muda depois de reiniciar. Usa a clássica se o Windows não reconhecer o comando.</small>
+          <button id="btnLayout" style="margin-top:8px">Aplicar e reiniciar</button></div>
+        <div class="ctl"><label>&nbsp;</label><label class="check" style="justify-content:flex-start"><input type="checkbox" id="hotkeys"> Atalhos de teclado</label>
+          <small><b>Ctrl direito + F1…F8</b> muda de perfil e <b>Ctrl direito + F12</b> entra em modo configuração.</small></div>
       </div>
-      <div class="row" style="align-items:center">
-        <label class="check"><input type="checkbox" id="hotkeys"> Atalhos de teclado ativos</label>
-        <span class="spacer"></span>
-        <button id="btnActive">Usar este perfil como ativo</button>
-        <select id="copyTo" style="width:auto"></select>
-        <button id="btnCopy">Copiar</button>
-        <button id="btnReset" class="danger">Repor perfil</button>
-      </div>
-      <div class="row" style="margin-top:12px">
+    </div>
+
+    <div class="card">
+      <h2>Cópia de segurança</h2>
+      <p class="hint">Guarda num ficheiro todos os perfis e definições, ou repõe a partir de um ficheiro.</p>
+      <div class="row">
         <button id="btnExport">Exportar tudo</button>
         <button id="btnImport">Importar tudo</button>
         <input type="file" id="fileImport" accept=".json" style="display:none">
-        <button id="btnBoot" class="danger">Modo de atualização de firmware</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Placa e firmware</h2>
+      <p class="hint" id="fwInfo">—</p>
+      <div class="row">
+        <button id="btnCheckUpd">Procurar atualizações</button>
         <button id="btnDev">Diagnóstico USB</button>
         <button id="btnReboot">Reiniciar KMPad</button>
+        <span class="spacer"></span>
+        <button id="btnBoot" class="danger" title="Para atualizar à mão: a placa aparece como a unidade RPI-RP2 e arrastas o ficheiro .uf2">Modo de atualização manual</button>
       </div>
     </div>
   </div>
@@ -463,6 +486,7 @@ function handleLine(line) {
     const MODE_TXT = { combo: "ao vivo", classic: "configuração", office: "escritório", config: "configuração" };
     $("status").textContent = `Ligado · v${dev.version} · ${MODE_TXT[dev.mode] || dev.mode} · teclados: ${g(/kbd=(\d+)/) ?? "?"} · ratos: ${g(/mouse=(\d+)/) ?? "?"}`;
     $("liveNote").style.display = dev.mode === "combo" ? "" : "none";
+    $("fwInfo").innerHTML = `Firmware <b>v${esc(dev.version)}</b> · placa <b>${esc(dev.board)}</b> · modo <b>${esc(MODE_TXT[dev.mode] || dev.mode)}</b>`;
     $("btnGame").style.display = dev.mode === "combo" ? "none" : "";
     checkUpdate();
     return;
@@ -621,6 +645,7 @@ function render() {
   const ct = $("copyTo");
   ct.innerHTML = [...Array(NPROF).keys()].filter(i => i !== cur).map(i => `<option value="${i}">para "${esc(cfg.profiles[i].name || "Perfil " + (i + 1))}"</option>`).join("");
   $("btnDel").disabled = NPROF <= 1;
+  $("pname").textContent = cfg.profiles[cur].name || "Perfil " + (cur + 1);
   $("btnDup").disabled = NPROF >= MAXPROF;
   drawCurve();
 }
@@ -855,6 +880,7 @@ $("btnGame").onclick = () => {
 };
 $("btnCopyLog").onclick = () => { navigator.clipboard.writeText($("log").textContent); log("(copiado)"); };
 $("btnReboot").onclick = () => { expectReconnect = true; log("A reiniciar…"); send("REBOOT"); };
+$("btnCheckUpd").onclick = () => checkUpdate(true);
 $("btnDev").onclick = () => { log("--- Diagnóstico ---"); send("INFO"); send("DEV"); send("LOG"); };
 $("btnBoot").onclick = () => {
   if (!confirm("Reiniciar no modo de atualização (aparece a unidade RPI-RP2 / RP2350 para copiares o .uf2)?")) return;
@@ -870,7 +896,6 @@ $("btnLayout").onclick = () => {
   expectReconnect = true; send("SAVE"); send("REBOOT");
 };
 $("hotkeys").onchange = e => { cfg.hotkeys = e.target.checked ? 1 : 0; send(`SET hotkeys=${cfg.hotkeys}`); };
-$("btnActive").onclick = () => activateProfile(cur);
 $("btnCopy").onclick = () => {
   const to = Number($("copyTo").value);
   if (!confirm(`Copiar as definições de "${cfg.profiles[cur].name}" para "${cfg.profiles[to].name}"?`)) return;
@@ -1078,14 +1103,19 @@ function newer(a, b) {
   for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) > (pb[i] || 0); }
   return false;
 }
-async function checkUpdate() {
+async function checkUpdate(verbose) {
   const box = $("updateBox");
   try {
     const r = await fetch(RELEASES + "version.json", { cache: "no-store" });
-    if (!r.ok) return;
+    if (!r.ok) { if (verbose) log("Não consegui verificar atualizações."); return; }
     const j = await r.json();
     const file = j.files && j.files[dev.board];
-    if (!file || !dev.version || !newer(j.version, dev.version)) { box.style.display = "none"; return; }
+    if (!file || !dev.version || !newer(j.version, dev.version)) {
+      box.style.display = "none";
+      if (verbose) log(`Já tens a versão mais recente (v${dev.version}).`);
+      return;
+    }
+    if (verbose) { log(`Há uma versão nova: v${j.version}.`); box.scrollIntoView({ behavior: "smooth" }); }
     box.style.display = "";
     const canAuto = newer(dev.version, "1.3.2");    // a atualização automática existe a partir da 1.3.3
     box.innerHTML = `Há uma versão nova do firmware: <b>v${j.version}</b> (tens a v${dev.version}). ${j.notes ? "<br>" + j.notes : ""}
