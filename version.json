@@ -1,9 +1,9 @@
 {
   "version": "1.5.0",
-  "notes": "v1.5.0: até 8 perfis com nome; novo, duplicar, apagar, exportar/importar perfil",
+  "notes": "Página: mudar o nome do perfil diretamente no separador (o duplo clique não funcionava)",
   "files": {
-    "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",
-    "waveshare_rp2040_zero": "firmware/kmpad-waveshare_rp2040_zero.uf2"
+    "waveshare_rp2040_zero": "firmware/kmpad-waveshare_rp2040_zero.uf2",
+    "pico2": "firmware/kmpad-pico2.uf2"
   }
 }

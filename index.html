@@ -31,6 +31,9 @@
   .tabs { display: flex; gap: 6px; margin-bottom: 18px; flex-wrap: wrap; align-items: center; }
   .tab { padding: 8px 16px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); cursor: pointer; }
   .tab.sel { border-color: var(--accent); color: var(--accent); }
+  .tab .pen { margin-left: 8px; color: var(--muted); }
+  .tab .pen:hover { color: var(--accent); }
+  .tedit { background: var(--panel2); color: var(--text); border: 1px solid var(--accent); border-radius: 6px; padding: 2px 6px; font: inherit; width: 150px; }
   .tab .act { font-size: 11px; color: var(--accent); margin-left: 6px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px 22px; }
   .ctl label { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
@@ -95,7 +98,7 @@
   <h1>KM<span>Pad</span></h1>
   <div class="status"><div class="dot" id="dot"></div><span id="status">Desligado</span></div>
   <div class="spacer"></div>
-  <span style="color:var(--muted);font-size:12px" title="Versão desta página">página v1.5.0 · b22490a</span>
+  <span style="color:var(--muted);font-size:12px" title="Versão desta página">página v1.5.0 · 880776f</span>
   <button id="btnConnect" class="primary">Ligar ao KMPad</button>
   <button id="btnSave" disabled>Gravar</button>
   <button id="btnGame" disabled>Voltar ao modo jogo</button>
@@ -162,7 +165,7 @@
 
     <div class="card">
       <h2>Perfis e ficheiros</h2>
-      <p class="hint">Até 8 perfis (um por jogo, por exemplo). No jogo: <b>Ctrl direito + F1…F8</b> muda de perfil (se os atalhos estiverem ligados). Duplo clique no separador para mudar o nome.</p>
+      <p class="hint">Até 8 perfis (um por jogo, por exemplo). No jogo: <b>Ctrl direito + F1…F8</b> muda de perfil (se os atalhos estiverem ligados). Para mudar o nome, clica no separador do perfil escolhido (✎).</p>
       <div class="row" style="margin-bottom:12px">
         <button id="btnRename">Mudar nome</button>
         <button id="btnDup">Duplicar</button>
@@ -537,10 +540,10 @@ function render() {
   for (let i = 0; i < NPROF; i++) {
     const t = document.createElement("div");
     t.className = "tab" + (i === cur ? " sel" : "");
-    t.innerHTML = `${esc(cfg.profiles[i].name || "Perfil " + (i + 1))}${i === cfg.active ? '<span class="act">● ativo</span>' : ""}`;
-    t.title = `Ctrl direito + F${i + 1} · duplo clique para mudar o nome`;
-    t.onclick = () => { cur = i; render(); };
-    t.ondblclick = () => renameProfile(i);
+    t.innerHTML = `<span class="tname">${esc(cfg.profiles[i].name || "Perfil " + (i + 1))}</span>${i === cfg.active ? '<span class="act">● ativo</span>' : ""}${i === cur ? '<span class="pen" title="Mudar o nome">✎</span>' : ""}`;
+    t.title = `Ctrl direito + F${i + 1}` + (i === cur ? " · clica no nome ou no ✎ para o mudar" : "");
+    // 1.º clique escolhe o perfil; clicar outra vez (no perfil já escolhido) edita o nome
+    t.onclick = () => { if (cur !== i) { cur = i; render(); } else renameProfile(i); };
     tabs.appendChild(t);
   }
   if (NPROF < MAXPROF) {
@@ -873,13 +876,28 @@ $("btnReset").onclick = () => {
 };
 // ---------------------------------------------------------------- perfis
 function renameProfile(i) {
-  const n = prompt("Nome do perfil (até 15 letras):", cfg.profiles[i].name || "");
-  if (n === null) return;
-  const name = n.replace(/[|=\r\n]/g, " ").trim();
-  if (!name) return;
-  cfg.profiles[i].name = name;
-  send(`SET p${i}.name=${name}`);
-  send("GET");
+  // edição no próprio separador
+  if (cur !== i) { cur = i; render(); }
+  const tab = $("tabs").children[i];
+  if (!tab || tab.querySelector("input")) return;
+  const old = cfg.profiles[i].name || "";
+  tab.onclick = null;
+  tab.innerHTML = `<input class="tedit" maxlength="15" value="${esc(old)}">`;
+  const inp = tab.querySelector("input");
+  inp.focus(); inp.select();
+  let done = false;
+  const finish = save => {
+    if (done) return; done = true;
+    const name = inp.value.replace(/[|=\r\n]/g, " ").trim();
+    if (save && name && name !== old) {
+      cfg.profiles[i].name = name;
+      send(`SET p${i}.name=${name}`);
+      log(`Nome mudado para "${name}". Carrega em Gravar para o guardar.`);
+    }
+    render();
+  };
+  inp.onkeydown = e => { if (e.key === "Enter") finish(true); if (e.key === "Escape") finish(false); };
+  inp.onblur = () => finish(true);
 }
 function addProfile(src) {
   if (NPROF >= MAXPROF) return;
