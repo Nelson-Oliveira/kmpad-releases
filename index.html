@@ -124,7 +124,7 @@
   <h1>KM<span>Pad</span></h1>
   <div class="status"><div class="dot" id="dot"></div><span id="status">Desligado</span></div>
   <div class="spacer"></div>
-  <span style="color:var(--muted);font-size:12px" title="Versão desta página">página v1.5.6 · 3300de1</span>
+  <span style="color:var(--muted);font-size:12px" title="Versão desta página">página v1.5.7 · 4ec0a22</span>
   <button id="btnConnect" class="primary">Ligar ao KMPad</button>
   <button id="btnSave" disabled>Gravar</button>
   <button id="btnGame" disabled>Voltar ao modo jogo</button>
@@ -318,6 +318,7 @@ const MOUSE_FIELDS = [
 const MOUSE_SELECTS = [
   ["shape", "Forma da deadzone", [[0,"Circular"],[1,"Quadrada (por eixo)"]]],
   ["mouse_stick", "Rato controla", [[0,"Stick direito"],[1,"Stick esquerdo"]]],
+  ["start_mode", "Arranque do movimento", [[0,"Rápido (recomendado)"],[1,"Clássico"]]],
 ];
 const KEY_FIELDS = [
   ["key_stick_pct", "Inclinação com teclas", 10, 100, 1, v => v + "%", ""],
@@ -336,6 +337,7 @@ const INFO = {
   window_ms: "O rato envia o movimento aos bocadinhos; o KMPad faz a média dos últimos X milissegundos para saber a velocidade. Janela maior = stick mais estável, mas demora mais a parar quando paras o rato. Entre 4 e 12 ms é o normal.",
   mouse_deadzone: "Velocidades do rato abaixo deste valor são ignoradas, para pequenos tremores da mão ou do sensor não mexerem a mira. 0 = desligado.",
   shape: "Circular: o movimento é tratado como um todo, por isso as diagonais saem naturais (recomendado). Quadrada: cada eixo é tratado à parte; pode ser melhor em jogos com deadzone quadrada.",
+  start_mode: "Rápido: quando começas a mexer o rato depois de parado, o stick reage logo à velocidade real, sem esperar que a janela de velocidade se encha (tira a sensação de \"prender\" no início). Clássico: usa sempre a média da janela inteira (mais suave no arranque, mas com um pequeno atraso).",
   mouse_stick: "Qual dos sticks o rato controla. Normalmente o direito (câmara/mira).",
   invert_y: "Troca cima e baixo do rato.",
   linkXY: "Quando ligado, mexer a Sensibilidade X muda também a Y para o mesmo valor.",
