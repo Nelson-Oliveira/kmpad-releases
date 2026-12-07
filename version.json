@@ -1,6 +1,6 @@
 {
-  "version": "1.5.8",
-  "notes": "Update config.h",
+  "version": "1.5.9",
+  "notes": "v1.5.9: anti-ressalto (a mira deixa de voltar atrás ao parar o rato)",
   "files": {
     "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",

@@ -124,7 +124,7 @@
   <h1>KM<span>Pad</span></h1>
   <div class="status"><div class="dot" id="dot"></div><span id="status">Desligado</span></div>
   <div class="spacer"></div>
-  <span style="color:var(--muted);font-size:12px" title="Versão desta página">página v1.5.8 · 12d6d90</span>
+  <span style="color:var(--muted);font-size:12px" title="Versão desta página">página v1.5.9 · 17c8594</span>
   <button id="btnConnect" class="primary">Ligar ao KMPad</button>
   <button id="btnSave" disabled>Gravar</button>
   <button id="btnGame" disabled>Voltar ao modo jogo</button>
@@ -314,6 +314,7 @@ const MOUSE_FIELDS = [
   ["smoothing", "Suavização", 0, 95, 1, v => v + "%", "Mais = mais suave, mas com mais atraso"],
   ["window_ms", "Janela de velocidade", 1, 32, 1, v => v + " ms", "Média do movimento; sobe se o stick 'tremer'"],
   ["mouse_deadzone", "Deadzone do rato", 0, 100, 1, v => (v/100).toFixed(2), "Ignora movimentos mínimos (contagens/ms)"],
+  ["rebound", "Anti-ressalto", 0, 100, 1, v => v ? (v/100).toFixed(2) : "desligado", "Evita que a mira volte atrás ao parar o rato"],
 ];
 const MOUSE_SELECTS = [
   ["shape", "Forma da deadzone", [[0,"Circular"],[1,"Quadrada (por eixo)"]]],
@@ -333,6 +334,7 @@ const INFO = {
   curve: "A forma como o movimento do rato vira inclinação do stick (vê o gráfico por baixo). 1.00 = linear: o dobro do movimento dá o dobro do stick. Abaixo de 1.00 = movimentos pequenos já dão bastante stick (reage mais depressa, como o \"Curve effect\" do Geekvice). Acima de 1.00 = movimentos pequenos dão pouco stick (mais precisão) e só os rápidos chegam ao máximo.",
   anti_deadzone: "Os jogos ignoram inclinações pequenas do stick (a \"deadzone\" do jogo). Este valor faz o stick saltar logo para fora dessa zona, para que o mínimo movimento do rato já mexa a câmara. Afina assim: começa em 0, mexe o rato muito devagar no jogo e sobe até a câmara começar a reagir. Se passares do ponto, os movimentos pequenos ficam aos saltos. O círculo tracejado na pré-visualização mostra este valor.",
   max_out: "O máximo que o stick pode inclinar. Com 100% o rato pode levar o stick até ao fim (rotação máxima do jogo). Baixa só se quiseres limitar a velocidade máxima de rotação.",
+  rebound: "Quando paras a mão, o sensor do rato regista quase sempre um pequeno recuo para trás (não se sente num rato normal). Com a anti-deadzone, esse recuo vira um empurrão do stick para o lado contrário e a mira \"volta atrás\" um bocadinho. Este filtro ignora movimentos lentos no sentido oposto nos 150 ms a seguir a um movimento; um movimento de volta rápido e intencional passa sempre. 0 = desligado; 0.40 é um bom valor. Sobe se ainda notares o recuo.",
   smoothing: "Mistura cada leitura do rato com as anteriores. Mais suavização = movimento mais redondo, mas com algum atraso. Valores entre 0% e 30% costumam ser o melhor equilíbrio.",
   window_ms: "O rato envia o movimento aos bocadinhos; o KMPad faz a média dos últimos X milissegundos para saber a velocidade. Janela maior = stick mais estável, mas demora mais a parar quando paras o rato. Entre 4 e 12 ms é o normal.",
   mouse_deadzone: "Velocidades do rato abaixo deste valor são ignoradas, para pequenos tremores da mão ou do sensor não mexerem a mira. 0 = desligado.",
