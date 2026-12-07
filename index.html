@@ -124,7 +124,7 @@
   <h1>KM<span>Pad</span></h1>
   <div class="status"><div class="dot" id="dot"></div><span id="status">Desligado</span></div>
   <div class="spacer"></div>
-  <span style="color:var(--muted);font-size:12px" title="Versão desta página">página v1.5.10 · 7331da2</span>
+  <span style="color:var(--muted);font-size:12px" title="Versão desta página">página v1.5.11 · afdf21e</span>
   <button id="btnConnect" class="primary">Ligar ao KMPad</button>
   <button id="btnSave" disabled>Gravar</button>
   <button id="btnGame" disabled>Voltar ao modo jogo</button>
@@ -225,9 +225,15 @@
     <div class="card">
       <h2>Placa e firmware</h2>
       <p class="hint" id="fwInfo">—</p>
+      <div id="traceBox" style="display:none; margin-bottom:10px">
+        <p class="hint">Cinzento: rato (movimento real). Azul: stick direito que o PC recebe. Se o azul passar para o outro lado do zero depois de parares, o KMPad está a enviar a mira para trás.</p>
+        <canvas id="traceCv" width="900" height="260" style="width:100%; background:#0d1117; border-radius:8px"></canvas>
+        <div class="row" style="margin-top:6px"><button id="traceCsv">Descarregar CSV</button><span id="traceSum" class="hint" style="align-self:center"></span></div>
+      </div>
       <div class="row">
         <button id="btnCheckUpd">Procurar atualizações</button>
         <button id="btnDev">Diagnóstico USB</button>
+        <button id="btnTrace" title="Mostra os últimos 2 segundos do rato e do stick direito, guardados quando carregas em Ctrl direito + F11">Rasto da mira</button>
         <button id="btnReboot">Reiniciar KMPad</button>
         <span class="spacer"></span>
         <button id="btnBoot" class="danger" title="Para atualizar à mão: a placa aparece como a unidade RPI-RP2 e arrastas o ficheiro .uf2">Modo de atualização manual</button>
@@ -518,6 +524,9 @@ function handleLine(line) {
     checkUpdate();
     return;
   }
+  if (line.startsWith("TRACE BEGIN")) { traceRows = []; return; }
+  if (line.startsWith("TR ")) { for (const t of line.slice(3).split(" ")) traceRows.push(t.split(",").map(Number)); return; }
+  if (line.startsWith("TRACE END")) { drawTrace(); return; }
   if (line.startsWith("FW STAT")) { log(line); return; }
   if (line.startsWith("FW ")) { fwResponse(line); return; }
   if (line.startsWith("L ")) { log(line.slice(2)); return; }
@@ -916,6 +925,39 @@ $("btnGame").onclick = () => {
 $("btnCopyLog").onclick = () => { navigator.clipboard.writeText($("log").textContent); log("(copiado)"); };
 $("btnReboot").onclick = () => { expectReconnect = true; log("A reiniciar…"); send("REBOOT"); };
 $("btnCheckUpd").onclick = () => checkUpdate(true);
+let traceRows = [];
+$("btnTrace").onclick = () => { log("A ler o rasto da mira…"); send("TRACE"); };
+function drawTrace() {
+  const rows = traceRows, cv = $("traceCv"), g = cv.getContext("2d"), W = cv.width, H = cv.height, n = rows.length;
+  $("traceBox").style.display = "";
+  g.clearRect(0, 0, W, H);
+  // eixo dominante: o que teve mais movimento do rato
+  let sx = 0, sy = 0; for (const r of rows) { sx += Math.abs(r[0]); sy += Math.abs(r[1]); }
+  const ax = sx >= sy ? 0 : 1, name = ax ? "vertical" : "horizontal";
+  let mm = 1; for (const r of rows) mm = Math.max(mm, Math.abs(r[ax]));
+  const X = i => i / (n - 1) * W, mid = H / 2;
+  g.strokeStyle = "#30363d"; g.beginPath(); g.moveTo(0, mid); g.lineTo(W, mid); g.stroke();
+  for (let s = 0; s <= n; s += 500) { g.beginPath(); g.moveTo(X(s), 0); g.lineTo(X(s), H); g.stroke(); }
+  g.strokeStyle = "#8b949e"; g.beginPath();
+  rows.forEach((r, i) => { const y = mid - r[ax] / mm * (H / 2 - 6); i ? g.lineTo(X(i), y) : g.moveTo(X(i), y); }); g.stroke();
+  g.strokeStyle = "#58a6ff"; g.lineWidth = 2; g.beginPath();
+  rows.forEach((r, i) => { const v = ax ? -r[3] : r[2]; const y = mid - v / 32767 * (H / 2 - 6); i ? g.lineTo(X(i), y) : g.moveTo(X(i), y); }); g.stroke(); g.lineWidth = 1;
+  // procura recuos: o stick troca de sinal até 300 ms depois de um movimento forte noutro sentido
+  let bad = 0, lastSign = 0, lastT = -9999, worst = 0;
+  rows.forEach((r, i) => {
+    const v = ax ? -r[3] : r[2];
+    if (Math.abs(v) < 8000) return;
+    const sg = Math.sign(v);
+    if (lastSign && sg !== lastSign && i - lastT < 300) { bad++; worst = Math.max(worst, Math.abs(v)); }
+    else { lastSign = sg; lastT = i; }
+  });
+  $("traceSum").textContent = `Eixo ${name}, ${n} ms. ` + (bad ? `⚠ ${bad} ms com o stick ao contrário logo a seguir a um movimento (até ${Math.round(worst / 327.67)}%).` : "Sem recuos do stick: depois de parares, o stick vai a 0 e fica.");
+  log("Rasto: " + $("traceSum").textContent);
+}
+$("traceCsv").onclick = () => {
+  const csv = "ms,dx,dy,rx,ry\n" + traceRows.map((r, i) => [i, ...r].join(",")).join("\n");
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "kmpad-rasto.csv"; a.click();
+};
 $("btnDev").onclick = () => { log("--- Diagnóstico ---"); send("INFO"); send("DEV"); send("LOG"); };
 $("btnBoot").onclick = () => {
   if (!confirm("Reiniciar no modo de atualização (aparece a unidade RPI-RP2 / RP2350 para copiares o .uf2)?")) return;
