@@ -1,6 +1,6 @@
 {
-  "version": "1.5.11",
-  "notes": "Voltar a compilar a v1.5.11",
+  "version": "1.5.12",
+  "notes": "Update config.h",
   "files": {
     "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",
