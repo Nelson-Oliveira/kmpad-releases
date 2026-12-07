@@ -1,6 +1,6 @@
 {
   "version": "1.5.9",
-  "notes": "v1.5.9: anti-ressalto (a mira deixa de voltar atrás ao parar o rato)",
+  "notes": "Add files via upload",
   "files": {
     "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",
