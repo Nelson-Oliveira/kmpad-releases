@@ -1,6 +1,6 @@
 {
-  "version": "1.5.9",
-  "notes": "Add files via upload",
+  "version": "1.5.10",
+  "notes": "v1.5.10: anti-ressalto também apanha recuos que chegam depois de parar (o arranque rápido amplificava-os)",
   "files": {
     "pico2": "firmware/kmpad-pico2.uf2",
     "pico": "firmware/kmpad-pico.uf2",
